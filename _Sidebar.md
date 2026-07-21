@@ -1,6 +1,6 @@
 ### 📖 Documentación del Proyecto
 - [Página de Inicio](Home)
-- [Guía de Instalación](SetUp-Onboarding-del-Repositorio)
+- [Guía de Instalación](Configuracion-inicial-del-Repositorio)
 - [Uso Básico](Uso-Basico)
 
 ### 🚀 Avanzado
