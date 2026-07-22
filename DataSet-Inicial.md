@@ -1,4 +1,4 @@
-# Busqueda del DataSet
+#Obtencion del DataSet Inicial
 
 Como resultado de la busqueda de un dataset compatible o lo mas cercano a compatible con nuestra estructura de datos, se llego a la pagina Kaggle, en la cual se encontró un DataSet bastante compatible, a continuacion comparto la fuente:
 [DataSet de Kaggle de Gastos Personales](https://www.kaggle.com/datasets/saraswathyyy/personal-finance-dataset/data)
