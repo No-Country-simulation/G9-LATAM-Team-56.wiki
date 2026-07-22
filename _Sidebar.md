@@ -1,5 +1,5 @@
 ### 📖 Documentación del Proyecto
-- [Página de Inicio](Principal)
+- [Página de Inicio](Home)
 - [Guía de Instalación](Configuracion-inicial-del-Repositorio)
 - [Uso Básico](Uso-Basico)
 
