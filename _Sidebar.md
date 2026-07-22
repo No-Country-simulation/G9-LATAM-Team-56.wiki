@@ -3,6 +3,6 @@
 - [Guía de Instalación](Configuracion-inicial-del-Repositorio)
 - [Uso Básico](Uso-Basico)
 
-### 🚀 Avanzado
-- [Configuración del Servidor](Configuracion-del-Servidor)
+### 🚀 DataScience
+- [DataSet Inicial](DataSet-Inicial)
 - [API y Endpoints](API-y-Endpoints)
