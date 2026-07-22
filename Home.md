@@ -128,9 +128,10 @@ Endpoint
 POST /analisis-financiero
 
 **Entrada**
-
+```
 {
-  "ingreso_mensual": 4500,
+
+  "ingreso_mensual": 4500,  
   "nivel_endeudamiento": 25,
   "frecuencia_ahorro": "Media",
   "transacciones": [
@@ -148,10 +149,11 @@ POST /analisis-financiero
     }
   ]
 }
+```
 
 
 **Salida**
-
+```
 {
   "perfil_financiero": "En observación",
   "probabilidad": 0.82,
@@ -165,7 +167,7 @@ POST /analisis-financiero
     "Aumentar la reserva financiera mensual"
   ]
 }
-
+```
 
 **Requisitos mínimos**
 Modelo entrenado y cargado correctamente;
