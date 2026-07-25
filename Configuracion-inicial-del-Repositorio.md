@@ -6,13 +6,13 @@
 <h2 data-heading="📋 Requisitos Previos">📋 Requisitos Previos</h2>
 <p>Antes de comenzar, asegúrate de tener instalado en tu sistema:</p>
 
-Software | Versión | Propósito
--- | -- | --
-Java JDK | 21 | Runtime y compilación del proyecto
-Maven | 3.9+ | Gestión de dependencias y build
-MySQL Server | 8.0+ | Base de datos relacional
-Git | 2.40+ | Control de versiones
-IDE (opcional) | IntelliJ IDEA / VS Code | Desarrollo y debug
+| Software       | Versión                 | Propósito                          |
+| -------------- | ----------------------- | ---------------------------------- |
+| Java JDK       | 21                      | Runtime y compilación del proyecto |
+| Maven          | 3.9+                    | Gestión de dependencias y build    |
+| MySQL Server   | 8.0+                    | Base de datos relacional           |
+| Git            | 2.40+                   | Control de versiones               |
+| IDE (opcional) | IntelliJ IDEA / VS Code | Desarrollo y debug                 |
 
 <!--StartFragment--><!-- obsidian --><blockquote>
 <p>💡 <strong>Nota:</strong> El proyecto incluye el Maven Wrapper (<code>./mvnw</code>), por lo que no es estrictamente necesario tener Maven instalado globalmente.</p>
@@ -100,12 +100,13 @@ spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
 <br>
 <h2 data-heading="❗ Troubleshooting">❗ Troubleshooting</h2>
 
-Problema | Causa probable | Solución
--- | -- | --
-Port 8080 was already in use | Otro proceso usa el puerto | Cambia el puerto en application.properties: server.port=8081
-Access denied for user 'root'@'localhost' | Credenciales incorrectas | Verifica DB_USER y DB_PASSWORD
-Unknown database 'finance_ia' | La BD no existe | Ejecuta CREATE DATABASE finance_ia;
-Failed to configure a DataSource | Falta el driver MySQL | Verifica que spring.datasource.driver-class-name esté configurado
+| Problema                                                                      | Causa probable                                                                                                                                         | Solución                                                                                                                                               |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Port 8080 was already in use                                                  | Otro proceso usa el puerto                                                                                                                             | Cambia el puerto en application.properties: server.port=8081                                                                                           |
+| Access denied for user 'root'@'localhost'                                     | Credenciales incorrectas                                                                                                                               | Verifica DB_USER y DB_PASSWORD                                                                                                                         |
+| Unknown database 'finance_ia'                                                 | La BD no existe                                                                                                                                        | Ejecuta CREATE DATABASE finance_ia;                                                                                                                    |
+| Failed to configure a DataSource                                              | Falta el driver MySQL                                                                                                                                  | Verifica que spring.datasource.driver-class-name esté configurado                                                                                      |
+| MalformedInputException: Input length = 1 (al filtrar application.properties) | El archivo application.properties fue guardado con una codificación distinta a UTF-8 (por ejemplo, al copiar/pegar texto con tildes desde otra fuente) | Reabrir el archivo en el editor, quitar o corregir los caracteres con tilde/ñ problemáticos y guardarlo explícitamente en codificación UTF-8 (sin BOM) |
 
 <br>
 <h2 data-heading="📁 Estructura Detallada del Proyecto">📁 Estructura Detallada del Proyecto</h2>
