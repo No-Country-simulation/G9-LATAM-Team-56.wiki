@@ -2,7 +2,7 @@
 
 > **Estado:** En desarrollo — MVP  
 > **Versión:** 1.1  
-> **Última actualización:** 2026-07-31 
+> **Última actualización:** 2026-07-31  
 > **Componente:** Back-End  
 
 ---
