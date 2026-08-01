@@ -77,7 +77,7 @@ Sus responsabilidades principales son:
 
 La documentación detallada de esta parte se encuentra en:
 
-**→ Motor de Recomendaciones**
+**→ [Motor de Recomendaciones](Motor-de-Recomendaciones)**
 
 ---
 
@@ -349,7 +349,7 @@ Describe:
 * reglas de recomendación;
 * ejemplos de resultados.
 
-**→ Ir a Motor de Recomendaciones**
+**→ [Ir a Motor de Recomendaciones](Motor-de-Recomendaciones)**
 
 ### DTO y Validaciones
 
@@ -361,13 +361,13 @@ Describe:
 * restricciones;
 * validaciones aplicadas.
 
-**→ Ir a DTO y Validaciones**
+**→ [Ir a DTO y Validaciones](DTO-y-Validaciones)**
 
 ### Flujo de la Aplicación
 
 Describe el flujo general de información desde la entrada de datos hasta la respuesta final de la aplicación.
 
-**→ Ir a Flujo de la Aplicación**
+**→ [Ir a Flujo de la Aplicación](Flujo-de-la-Aplicación)**
 
 ---
 
