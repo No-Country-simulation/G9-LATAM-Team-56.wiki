@@ -485,16 +485,16 @@ No es responsable de:
 
 | Funcionalidad                        | Estado                  |
 | :----------------------------------- | :---------------------- |
-| Recepción de ingreso mensual         | Implementado            |
-| Recepción de nivel de endeudamiento  | Implementado            |
-| Recepción de frecuencia de ahorro    | Implementado            |
-| Recepción de resumen de gastos       | Implementado            |
-| Validaciones del DTO                 | Implementado            |
-| Cálculo de gasto total               | Implementado            |
-| Cálculo de porcentajes por categoría | Implementado            |
-| Cálculo de proporción de gasto total | Implementado            |
-| Detección de condiciones             | Implementado            |
-| Perfil provisional                   | Implementado            |
+| Recepción de ingreso mensual         | Pendiente               |
+| Recepción de nivel de endeudamiento  | Pendiente               |
+| Recepción de frecuencia de ahorro    | Pendiente               |
+| Recepción de resumen de gastos       | Pendiente               |
+| Validaciones del DTO                 | Pendiente               |
+| Cálculo de gasto total               | Pendiente               |
+| Cálculo de porcentajes por categoría | Pendiente               |
+| Cálculo de proporción de gasto total | Pendiente               |
+| Detección de condiciones             | Pendiente               |
+| Perfil provisional                   | Pendiente               |
 | Perfil mediante modelo DS            | Pendiente               |
 | Contrato definitivo con DS           | Pendiente               |
 | Probabilidad/confianza del perfil    | Pendiente de definición |
