@@ -1,545 +1,374 @@
-# Propuesta de Especificación de Negocio del Motor de Recomendaciones
+# Matriz de Recomendaciones Base
 
 **Versión:** 0.1 — Propuesta inicial  
-**Estado:** En definición y validación  
+**Estado:** En validación  
 **Módulo:** Motor de Recomendaciones Personalizadas  
-**Dependencias:** Evaluación financiera y modelo de perfil de Data Science  
 
 ---
 
-## 1. Propósito
+## 1. Objetivo
 
-El Motor de Recomendaciones Personalizadas tiene como objetivo generar recomendaciones financieras adaptadas a la situación particular de cada usuario.
+Esta matriz define el comportamiento esperado del Motor de Recomendaciones para cada una de las 11 categorías de gasto.
 
-El motor debe identificar situaciones relevantes dentro de los gastos del usuario, evaluar su nivel de atención y generar recomendaciones cuya intensidad y prioridad sean coherentes con el perfil financiero obtenido.
+Su objetivo es establecer **qué tipo de recomendación debe generar el negocio cuando se detecta una situación que requiere atención**, sin depender todavía de los umbrales numéricos definitivos.
 
-El propósito no es únicamente detectar que un gasto es elevado, sino **transformar esa detección en una recomendación útil y contextualizada para el usuario**.
+Los umbrales determinarán posteriormente **cuándo se activa una recomendación**.
 
----
-
-## 2. Alcance
-
-### 2.1. El motor contempla
-
-El motor deberá:
-
-* analizar los gastos agrupados en las categorías financieras definidas por el proyecto;
-* identificar situaciones que puedan requerir atención;
-* utilizar indicadores financieros y de comportamiento para evaluar dichas situaciones;
-* considerar el perfil financiero obtenido mediante el modelo correspondiente de Data Science;
-* adaptar la intensidad de las recomendaciones al perfil financiero;
-* priorizar las situaciones más relevantes;
-* generar recomendaciones comprensibles y orientadas a la acción.
-
-### 2.2. El motor no contempla
-
-El motor de recomendaciones no será responsable de:
-
-* clasificar las transacciones individuales;
-* entrenar modelos de Machine Learning;
-* determinar por sí mismo el perfil financiero del usuario;
-* reemplazar asesoramiento financiero profesional;
-* modificar las categorías proporcionadas por Data Science;
-* asumir que un gasto elevado representa necesariamente una mala decisión financiera.
-
-La clasificación de transacciones corresponde al modelo de clasificación de Data Science, mientras que la determinación del perfil corresponde al modelo de perfil definido por dicho equipo.
+Esta matriz determina **qué recomendación corresponde una vez que se activa**.
 
 ---
 
-## 3. Principio de separación de responsabilidades
+## 2. Principio general
 
-El sistema deberá mantener separadas las siguientes responsabilidades:
-
-```text
-Transacciones
-      ↓
-Modelo de clasificación DS
-      ↓
-Categoría de cada transacción
-      ↓
-Resumen de gastos
-      ↓
-Evaluación / información financiera
-      ↓
-Modelo de perfil DS
-      ↓
-Perfil financiero
-      ↓
-Motor de recomendaciones
-      ↓
-Recomendaciones personalizadas
-```
-
-El Motor de Recomendaciones **no debe calcular nuevamente el perfil financiero**.
-
-El perfil obtenido de Data Science constituye una entrada para adaptar las recomendaciones, pero las reglas de recomendación deben permanecer conceptualmente independientes del mecanismo utilizado para obtener dicho perfil.
-
-Esto permite que una modificación futura del modelo de Data Science no implique necesariamente modificar las reglas de negocio del motor.
-
----
-
-## 4. Categorías consideradas
-
-La propuesta utiliza las 11 categorías actualmente proporcionadas por el equipo de Data Science:
-
-1. Vivienda
-2. Servicios
-3. Alimentación
-4. Transporte
-5. Restaurante
-6. Entretenimiento
-7. Vestuario
-8. Electrónicos
-9. Salud
-10. Educación
-11. Otros
-
-Estas categorías se consideran **provisionales hasta su confirmación definitiva por Data Science**.
-
-### 4.1. Naturaleza preliminar de las categorías
-
-| Categoría       | Naturaleza preliminar                        |
-| --------------- | -------------------------------------------- |
-| Vivienda        | Necesidad básica                             |
-| Servicios       | Necesidad básica                             |
-| Alimentación    | Necesidad básica                             |
-| Transporte      | Necesidad básica / variable                  |
-| Restaurante     | Gasto discrecional                           |
-| Entretenimiento | Gasto discrecional                           |
-| Vestuario       | Necesidad o gasto discrecional               |
-| Electrónicos    | Gasto variable / potencialmente discrecional |
-| Salud           | Gasto sensible                               |
-| Educación       | Gasto sensible / inversión                   |
-| Otros           | No determinado                               |
-
-Esta clasificación no pretende determinar si un gasto es bueno o malo. Su finalidad es ayudar a definir el tipo de recomendación apropiado para cada categoría.
-
----
-
-## 5. Principios de evaluación
-
-El motor deberá evitar interpretar una categoría de forma aislada.
-
-Un gasto deberá analizarse considerando, cuando la información esté disponible:
-
-* relación con el ingreso;
-* proporción respecto al gasto total;
-* frecuencia;
-* recurrencia;
-* monto individual;
-* contexto de la categoría;
-* nivel de endeudamiento;
-* frecuencia de ahorro;
-* perfil financiero.
-
-Por lo tanto:
-
-> **Un gasto elevado no implica automáticamente una situación financiera negativa.**
-
-Por ejemplo, un gasto elevado en Salud puede deberse a una situación extraordinaria y no representar un comportamiento financiero que deba ser reducido.
-
----
-
-## 6. Indicadores de negocio
-
-### 6.1. Indicador principal
-
-Como propuesta inicial, el indicador principal para muchas categorías será la relación entre el gasto de la categoría y el ingreso mensual.
-
-Este indicador permite analizar el peso relativo que tiene una categoría dentro de la capacidad económica del usuario.
-
-### 6.2. Indicadores complementarios
-
-Dependiendo de la categoría, podrán utilizarse adicionalmente:
-
-* frecuencia de transacciones;
-* monto individual;
-* recurrencia;
-* proporción del gasto total;
-* concentración del gasto;
-* comportamiento excepcional.
-
-No todas las categorías requieren necesariamente todos los indicadores.
-
-Por ejemplo, una compra de Electrónicos de gran magnitud puede requerir una interpretación diferente a una serie de pequeños gastos en Restaurante.
-
----
-
-## 7. Evaluación mediante niveles de atención
-
-La evaluación de una categoría deberá permitir distinguir, como mínimo, tres situaciones:
-
-### Nivel normal
-
-El comportamiento observado no requiere una intervención específica.
-
-Puede generarse una recomendación preventiva cuando resulte útil.
-
-### Nivel de atención
-
-El comportamiento merece seguimiento o una posible modificación.
-
-La recomendación deberá orientarse a corregir o mejorar el comportamiento antes de que produzca una presión financiera mayor.
-
-### Nivel alto
-
-El comportamiento representa una situación que merece atención prioritaria, especialmente cuando coincide con un perfil financiero desfavorable.
-
-La recomendación deberá ser más directa y orientada a la estabilización financiera.
-
----
-
-## 8. Relación entre situación y perfil financiero
-
-El perfil financiero no determina si una categoría supera o no un umbral.
-
-En cambio, debe utilizarse para determinar **la intensidad y prioridad de la recomendación**.
-
-Conceptualmente:
+La recomendación deberá considerar dos elementos principales:
 
 ```text
 Situación detectada
         +
 Perfil financiero
         ↓
-Nivel de intervención
-        ↓
-Recomendación
+Tipo e intensidad de recomendación
 ```
 
-Por ejemplo, una misma condición de gasto puede producir diferentes recomendaciones:
+Por lo tanto, una misma situación puede generar mensajes diferentes dependiendo del perfil financiero del usuario.
 
-| Situación     | Perfil favorable | Perfil intermedio | Perfil de riesgo |
-| ------------- | ---------------- | ----------------- | ---------------- |
-| Gasto elevado | Preventiva       | Correctiva        | Prioritaria      |
-
-### 8.1. Recomendación preventiva
-
-Orientada a mantener buenos hábitos y evitar que una situación se deteriore.
-
-### 8.2. Recomendación correctiva
-
-Orientada a modificar un comportamiento que actualmente ejerce presión sobre el presupuesto.
-
-### 8.3. Recomendación prioritaria
-
-Orientada a estabilizar la situación financiera cuando existe una condición relevante y el perfil indica una mayor vulnerabilidad.
-
-Los nombres definitivos de los perfiles deberán coincidir con los valores finalmente definidos por Data Science.
+El motor deberá evitar tratar todos los gastos elevados de la misma manera.
 
 ---
 
-## 9. Reglas preliminares por categoría
+## 3. Niveles de recomendación
 
-### 9.1. Vivienda
+### Preventiva
 
-**Objetivo:** detectar una carga elevada del gasto de vivienda respecto al ingreso.
+Se utiliza cuando la situación no representa una presión financiera significativa o cuando el perfil del usuario es favorable.
 
-**Indicador principal:** proporción del ingreso destinada a vivienda.
-
-**Tipo de recomendación:** planificación y optimización.
-
-Debido a que se trata de una necesidad básica, el motor no deberá recomendar simplemente "eliminar" o "reducir" el gasto sin considerar el contexto.
+**Objetivo:** mantener buenos hábitos y prevenir un deterioro futuro.
 
 ---
 
-### 9.2. Servicios
+### Correctiva
 
-**Objetivo:** detectar una presión elevada o recurrente derivada de servicios.
+Se utiliza cuando existe una situación que requiere atención o cuando el perfil financiero indica que conviene modificar el comportamiento.
 
-**Indicadores:** proporción del ingreso y, cuando sea posible, recurrencia.
-
-**Tipo de recomendación:** optimización.
-
-Las recomendaciones pueden orientarse a revisar consumos, contratos o servicios prescindibles.
+**Objetivo:** reducir o controlar una fuente de presión financiera.
 
 ---
 
-### 9.3. Alimentación
+### Prioritaria
 
-**Objetivo:** detectar un gasto elevado en alimentación respecto a la capacidad económica del usuario.
+Se utiliza cuando una situación relevante coincide con un perfil financiero desfavorable o representa una presión importante sobre la situación económica del usuario.
 
-**Indicadores:** proporción del ingreso y, cuando esté disponible, frecuencia.
-
-Debido a que se trata de una necesidad básica, las recomendaciones deberán centrarse en planificación, organización y optimización, evitando recomendar reducciones indiscriminadas.
+**Objetivo:** priorizar acciones que contribuyan a estabilizar la situación financiera.
 
 ---
 
-### 9.4. Transporte
+# 4. Matriz general de recomendaciones
 
-**Objetivo:** detectar una presión relevante del transporte sobre el presupuesto.
-
-**Indicadores:** proporción del ingreso y frecuencia.
-
-La recomendación deberá considerar que el transporte puede ser necesario para trabajar, estudiar u otras actividades esenciales.
-
----
-
-### 9.5. Restaurante
-
-**Objetivo:** detectar un nivel elevado de gasto discrecional en restaurantes.
-
-**Indicador principal:** proporción del ingreso.
-
-**Indicadores complementarios:** frecuencia de consumo.
-
-La recomendación puede orientarse a reducir frecuencia, establecer límites o planificar este tipo de gasto.
+| Categoría           | Situación que se desea detectar                 | Recomendación base                                                                      | Enfoque                     |
+| ------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------- |
+| **Vivienda**        | Carga elevada respecto al ingreso               | Revisar el costo de vivienda y buscar oportunidades de optimización                     | Planificación y estabilidad |
+| **Servicios**       | Gasto elevado o recurrente                      | Revisar consumo, contratos y servicios que puedan optimizarse                           | Optimización                |
+| **Alimentación**    | Gasto elevado respecto al ingreso               | Revisar planificación y distribución del presupuesto destinado a alimentación           | Planificación               |
+| **Transporte**      | Gasto elevado o recurrente                      | Identificar oportunidades para optimizar los gastos de transporte                       | Optimización                |
+| **Restaurante**     | Gasto discrecional elevado                      | Reducir la frecuencia o establecer un presupuesto específico para restaurantes          | Control del gasto           |
+| **Entretenimiento** | Gasto discrecional elevado                      | Establecer límites para mantener el gasto bajo control                                  | Control del gasto           |
+| **Vestuario**       | Gasto elevado o recurrente                      | Planificar las compras y diferenciar necesidades de gastos discrecionales               | Planificación               |
+| **Electrónicos**    | Compra o gasto de alto impacto                  | Planificar las compras de alto valor y evaluar su impacto sobre el presupuesto          | Planificación               |
+| **Salud**           | Presión financiera asociada a gastos de salud   | Planificar el impacto financiero de los gastos de salud sin reducir necesidades médicas | Protección y planificación  |
+| **Educación**       | Presión financiera asociada a gastos educativos | Planificar los gastos educativos y evaluar alternativas de costo o financiación         | Planificación               |
+| **Otros**           | Proporción elevada de gastos no identificados   | Revisar y desglosar los gastos clasificados como "Otros"                                | Identificación y control    |
 
 ---
 
-### 9.6. Entretenimiento
+# 5. Adaptación según el perfil financiero
 
-**Objetivo:** identificar un nivel elevado de gasto discrecional.
+La recomendación base deberá conservar su objetivo, pero cambiar su intensidad según el perfil.
 
-**Indicadores:** proporción del ingreso y frecuencia.
+## 5.1. Perfil favorable
 
-La recomendación deberá enfocarse en controlar o planificar el gasto, especialmente cuando exista una situación financiera vulnerable.
+El usuario presenta una situación financiera que no requiere una intervención fuerte.
 
----
+El lenguaje deberá ser:
 
-### 9.7. Vestuario
+* preventivo;
+* orientado a mantener hábitos;
+* no alarmista;
+* enfocado en oportunidades de mejora.
 
-**Objetivo:** identificar gastos de vestuario elevados o recurrentes.
+### Ejemplo
 
-**Indicadores:** proporción del ingreso, frecuencia y, cuando sea relevante, monto individual.
-
-Debido a que el vestuario puede representar tanto una necesidad como un gasto discrecional, las recomendaciones deberán evitar asumir que todo gasto de esta categoría es innecesario.
-
----
-
-### 9.8. Electrónicos
-
-**Objetivo:** identificar compras que puedan representar un impacto importante sobre el presupuesto.
-
-**Indicadores propuestos:**
-
-* proporción respecto al ingreso;
-* monto individual;
-* frecuencia;
-* recurrencia.
-
-No se establecerá inicialmente que una compra elevada de electrónicos represente por sí misma una mala situación financiera.
-
-Una compra puntual y planificada debe poder diferenciarse conceptualmente de un patrón recurrente de gastos elevados.
-
----
-
-### 9.9. Salud
-
-**Objetivo:** identificar cuándo los gastos de salud representan una presión significativa sobre la situación financiera.
-
-**Indicador:** proporción del ingreso.
-
-Esta categoría requiere un tratamiento especial.
-
-El motor **no deberá recomendar automáticamente reducir gastos médicos** debido a que un gasto elevado puede corresponder a una necesidad legítima o extraordinaria.
-
-Las recomendaciones deberán orientarse, cuando corresponda, a planificación financiera, previsión y manejo del impacto económico.
-
----
-
-### 9.10. Educación
-
-**Objetivo:** identificar cuándo los gastos educativos generan una presión relevante sobre el presupuesto.
-
-**Indicador:** proporción del ingreso.
-
-La recomendación deberá considerar que educación puede representar tanto un gasto necesario como una inversión de largo plazo.
-
-No deberá asumirse automáticamente que un gasto elevado en educación debe reducirse.
-
----
-
-### 9.11. Otros
-
-**Objetivo:** identificar una proporción significativa de gastos cuya naturaleza no está determinada.
-
-**Indicadores:**
-
-* proporción respecto al ingreso;
-* proporción respecto al gasto total.
-
-Un nivel elevado de esta categoría deberá generar principalmente una recomendación de revisión y comprensión del gasto.
-
-No se deberá recomendar automáticamente reducir "Otros", debido a que la categoría puede contener gastos de naturalezas muy diferentes.
-
----
-
-## 10. Umbrales
-
-Los umbrales se encuentran actualmente en estado de propuesta y validación.
-
-La siguiente matriz representa el estado actual de la investigación:
-
-| Categoría       | Indicador principal         | Umbral propuesto                        | Estado             |
-| --------------- | --------------------------- | --------------------------------------- | ------------------ |
-| Vivienda        | % del ingreso               | ≤30% normal; 31–40% atención; >40% alto | Referencia inicial |
-| Servicios       | % del ingreso               | ≤10% / 10–15% / >15%                    | Propuesta          |
-| Alimentación    | % del ingreso               | ≤15% / 15–20% / >20%                    | Propuesta          |
-| Transporte      | % del ingreso               | ≤15% / 15–20% / >20%                    | Propuesta          |
-| Restaurante     | % del ingreso               | ≤5% / 5–10% / >10%                      | Propuesta          |
-| Entretenimiento | % del ingreso               | ≤5% / 5–10% / >10%                      | Propuesta          |
-| Vestuario       | % del ingreso               | ≤5% / 5–8% / >8%                        | Propuesta          |
-| Electrónicos    | % ingreso + comportamiento  | Pendiente                               | Por definir        |
-| Salud           | % del ingreso               | Pendiente                               | Por definir        |
-| Educación       | % del ingreso               | Pendiente                               | Por definir        |
-| Otros           | % del ingreso / gasto total | ≤5% / 5–10% / >10%                      | Propuesta          |
-
-Estos valores **no deben considerarse todavía como reglas definitivas de producción**.
-
-Los umbrales deberán ser validados posteriormente por el equipo y ajustados según la información disponible y las características reales de los usuarios del proyecto.
-
----
-
-## 11. Priorización de recomendaciones
-
-El motor no debería generar una recomendación independiente con la misma importancia para cada condición detectada.
-
-Las situaciones deberán priorizarse considerando su impacto potencial.
-
-### Prioridad alta
-
-Principalmente:
-
-* situaciones que comprometan necesidades básicas;
-* situaciones que puedan afectar la capacidad de ahorro;
-* situaciones relevantes combinadas con un perfil financiero desfavorable.
-
-### Prioridad media
-
-Situaciones que requieran corrección u optimización, pero que no representen una amenaza inmediata para la estabilidad financiera.
-
-### Prioridad baja
-
-Situaciones menores o recomendaciones preventivas.
-
-La lógica definitiva de priorización deberá validarse antes de la implementación.
-
----
-
-## 12. Reglas especiales
-
-### Salud
-
-Un gasto elevado no implica que deba reducirse la atención médica.
-
-### Educación
-
-Un gasto elevado puede corresponder a una inversión de largo plazo.
-
-### Vivienda
-
-Una recomendación debe considerar que se trata de una necesidad básica.
-
-### Alimentación
-
-La recomendación deberá orientarse a optimización y planificación, no a reducir necesidades básicas de forma indiscriminada.
-
-### Transporte
-
-Debe considerarse que puede ser necesario para actividades laborales o educativas.
-
-### Electrónicos
-
-Debe diferenciarse entre compras puntuales y patrones recurrentes.
-
-### Otros
-
-Un gasto elevado debe motivar una revisión antes de recomendar una reducción.
-
----
-
-## 13. Principio de adaptación del mensaje
-
-La recomendación no debe ser únicamente una descripción de la condición detectada.
-
-Debe responder:
-
-1. ¿Qué está ocurriendo?
-2. ¿Por qué merece atención?
-3. ¿Qué debería considerar el usuario?
-4. ¿Qué tan prioritaria es la acción?
-
-La intensidad del mensaje deberá aumentar cuando exista una combinación de:
-
-* condición financiera desfavorable;
-* gasto relevante;
-* baja capacidad de ahorro;
-* elevado endeudamiento;
-* perfil financiero desfavorable.
-
----
-
-## 14. Ejemplo conceptual
-
-Supongamos que el sistema detecta:
-
-> Gasto elevado en Restaurante.
-
-La condición detectada es la misma, pero el mensaje puede variar según el perfil:
-
-**Perfil favorable — recomendación preventiva**
+**Situación:** gasto elevado en restaurantes.
 
 > Mantén bajo control tus gastos en restaurantes para conservar tu capacidad de ahorro.
 
-**Perfil intermedio — recomendación correctiva**
+---
+
+## 5.2. Perfil intermedio
+
+Existe una situación que requiere atención o una oportunidad clara de mejora.
+
+El lenguaje deberá ser:
+
+* correctivo;
+* específico;
+* orientado a la acción;
+* moderadamente directo.
+
+### Ejemplo
+
+**Situación:** gasto elevado en restaurantes.
 
 > Tus gastos en restaurantes están ejerciendo presión sobre tu presupuesto. Considera reducir su frecuencia para recuperar capacidad de ahorro.
 
-**Perfil de riesgo — recomendación prioritaria**
+---
+
+## 5.3. Perfil de riesgo
+
+La situación financiera requiere mayor atención y las condiciones detectadas pueden contribuir a mantener o aumentar la presión financiera.
+
+El lenguaje deberá ser:
+
+* directo;
+* prioritario;
+* orientado a acciones concretas;
+* más crítico cuando corresponda.
+
+### Ejemplo
+
+**Situación:** gasto elevado en restaurantes.
 
 > Tus gastos en restaurantes están contribuyendo a la presión sobre tu situación financiera. Prioriza reducir este gasto mientras estabilizas tus finanzas.
 
-El ejemplo demuestra que **la regla de negocio de la categoría permanece independiente del perfil**, mientras que la forma y prioridad de la recomendación se adapta al contexto financiero.
+---
+
+# 6. Matriz por categoría y perfil
+
+La siguiente matriz representa la dirección que deberá tomar la recomendación. Los textos definitivos podrán ajustarse posteriormente.
+
+| Categoría           | Perfil favorable                                                                  | Perfil intermedio                                                                         | Perfil de riesgo                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Vivienda**        | Mantener una proporción sostenible y revisar oportunidades de optimización        | Revisar el costo de vivienda y buscar alternativas que reduzcan la presión presupuestaria | Priorizar la revisión de los gastos de vivienda y buscar alternativas para reducir la presión financiera                                         |
+| **Servicios**       | Mantener controlado el consumo y revisar periódicamente los servicios contratados | Identificar servicios o consumos que puedan optimizarse                                   | Priorizar la reducción de gastos de servicios que no sean esenciales o puedan optimizarse                                                        |
+| **Alimentación**    | Mantener una planificación adecuada del presupuesto alimentario                   | Revisar la distribución del gasto y buscar oportunidades de ahorro                        | Priorizar la optimización del presupuesto alimentario sin comprometer necesidades básicas                                                        |
+| **Transporte**      | Mantener controlados los gastos de transporte                                     | Revisar frecuencia, alternativas y costos asociados al transporte                         | Priorizar la búsqueda de alternativas que reduzcan la presión del transporte sobre el presupuesto                                                |
+| **Restaurante**     | Mantener bajo control la frecuencia de consumo                                    | Reducir la frecuencia o establecer un límite de gasto                                     | Priorizar la reducción de este gasto discrecional                                                                                                |
+| **Entretenimiento** | Mantener un presupuesto definido para entretenimiento                             | Reducir o controlar los gastos de entretenimiento                                         | Priorizar la reducción de gastos de entretenimiento mientras se estabiliza la situación financiera                                               |
+| **Vestuario**       | Planificar las compras y mantenerlas dentro del presupuesto                       | Revisar la frecuencia y necesidad de las compras                                          | Priorizar la reducción de compras discrecionales de vestuario                                                                                    |
+| **Electrónicos**    | Planificar las compras de alto valor                                              | Evaluar el impacto de nuevas compras sobre el presupuesto                                 | Priorizar la postergación o revisión de compras no esenciales de alto valor                                                                      |
+| **Salud**           | Mantener una planificación para posibles gastos médicos                           | Revisar cómo los gastos de salud afectan el presupuesto y planificar su impacto           | Priorizar la planificación financiera asociada a los gastos de salud sin recomendar reducir atención médica necesaria                            |
+| **Educación**       | Mantener una planificación de los gastos educativos                               | Revisar el impacto de los gastos educativos y alternativas disponibles                    | Priorizar la planificación de estos gastos y evaluar alternativas que reduzcan su presión financiera sin asumir que la educación debe eliminarse |
+| **Otros**           | Revisar periódicamente la composición de esta categoría                           | Identificar y clasificar los gastos para conocer dónde se concentra el presupuesto        | Priorizar la revisión y desagregación de estos gastos antes de recomendar reducciones                                                            |
 
 ---
 
-## 15. Estado de la propuesta
+# 7. Reglas especiales por categoría
 
-Esta especificación debe considerarse un documento de trabajo.
+La matriz anterior debe complementarse con reglas que eviten recomendaciones inadecuadas.
 
-### Definido
+### Vivienda
 
-* propósito del motor;
-* separación respecto al modelo de perfil;
-* 11 categorías consideradas;
-* principios generales de evaluación;
-* necesidad de adaptar la intensidad de las recomendaciones;
-* necesidad de priorización;
-* tratamiento especial de determinadas categorías.
+No recomendar automáticamente abandonar o reducir una necesidad básica.
 
-### Propuesto
+La recomendación debe centrarse inicialmente en:
 
-* clasificación preliminar de categorías;
-* indicadores complementarios;
-* niveles normal / atención / alto;
-* umbrales iniciales;
-* estrategia de priorización.
-
-### Pendiente de validación
-
-* nombre y valores definitivos de los perfiles de Data Science;
-* salida exacta del modelo #2;
-* existencia de probabilidad/confianza del modelo;
-* variables/features utilizadas por el modelo #2;
-* umbrales definitivos;
-* reglas definitivas de priorización;
-* cantidad máxima de recomendaciones a mostrar;
-* contrato definitivo entre Backend y Data Science.
+* optimización;
+* planificación;
+* alternativas;
+* sostenibilidad del gasto.
 
 ---
 
-## 16. Próximos pasos
+### Alimentación
 
-1. Validar esta propuesta con el equipo.
-2. Obtener de Data Science la definición definitiva del modelo de perfil.
-3. Confirmar las categorías definitivas.
-4. Validar los indicadores necesarios.
-5. Revisar y aprobar los umbrales.
-6. Definir la matriz definitiva de recomendaciones.
-7. Definir los casos especiales.
-8. Convertir la especificación de negocio en diseño técnico.
-9. Implementar el motor.
-10. Crear pruebas para las reglas de negocio.
+No recomendar reducir indiscriminadamente el consumo de alimentos.
 
-**La implementación técnica deberá comenzar después de completar la validación de las reglas de negocio y de contar con la información necesaria del modelo de perfil.**
+El objetivo debe ser optimizar:
+
+* planificación;
+* compras;
+* distribución del presupuesto;
+* desperdicio;
+* alternativas de menor costo.
+
+---
+
+### Transporte
+
+No asumir que todo gasto de transporte es prescindible.
+
+Debe considerarse que puede ser necesario para:
+
+* trabajo;
+* educación;
+* obligaciones familiares;
+* actividades esenciales.
+
+---
+
+### Salud
+
+Un gasto elevado en salud no debe interpretarse automáticamente como un comportamiento financiero negativo.
+
+El motor debe evitar recomendaciones como:
+
+> "Reduce tus gastos médicos."
+
+En su lugar, debe enfocarse en el impacto financiero y la planificación.
+
+---
+
+### Educación
+
+Un gasto elevado puede representar una inversión y no necesariamente una situación que deba reducirse.
+
+La recomendación debe considerar planificación y alternativas antes que reducción automática.
+
+---
+
+### Electrónicos
+
+Una compra puntual de alto valor no debe interpretarse automáticamente como un patrón de mala administración.
+
+Cuando sea posible, deberá diferenciarse:
+
+```text
+Compra puntual
+        ≠
+Gasto recurrente
+```
+
+---
+
+### Otros
+
+Un valor elevado en esta categoría no permite conocer la naturaleza real del gasto.
+
+Por ello, la primera acción recomendada debe ser **identificar y desglosar el gasto**.
+
+---
+
+# 8. Priorización
+
+Cuando existan varias situaciones que podrían generar recomendaciones, el motor deberá priorizarlas.
+
+Como principio inicial:
+
+### Prioridad 1 — Estabilidad financiera
+
+Situaciones que puedan afectar significativamente la capacidad del usuario para cubrir sus necesidades u obligaciones.
+
+### Prioridad 2 — Capacidad de ahorro
+
+Situaciones que reduzcan significativamente el margen disponible para ahorro u objetivos financieros.
+
+### Prioridad 3 — Gastos discrecionales
+
+Situaciones relacionadas con:
+
+* restaurante;
+* entretenimiento;
+* vestuario;
+* electrónicos.
+
+### Prioridad 4 — Recomendaciones preventivas
+
+Situaciones que no requieren una intervención inmediata pero pueden ayudar a mantener buenos hábitos.
+
+La prioridad definitiva deberá validarse con el equipo antes de la implementación.
+
+---
+
+# 9. Ejemplo de funcionamiento
+
+Supongamos que el sistema detecta:
+
+* gasto elevado en Restaurante;
+* gasto elevado en Entretenimiento;
+* perfil financiero de riesgo.
+
+El motor no debería generar simplemente:
+
+> "Tus gastos son elevados."
+
+Debería identificar las situaciones y priorizarlas.
+
+Resultado conceptual:
+
+### Recomendación prioritaria
+
+> Tus gastos en restaurantes están contribuyendo a la presión sobre tu situación financiera. Prioriza reducir este gasto.
+
+### Recomendación complementaria
+
+> Tus gastos de entretenimiento también están ejerciendo presión sobre tu presupuesto. Considera reducirlos mientras estabilizas tu situación financiera.
+
+El objetivo es que las recomendaciones sean **accionables, contextualizadas y priorizadas**, en lugar de ser una lista genérica de advertencias.
+
+---
+
+# 10. Relación con los umbrales
+
+Esta matriz no define todavía los valores numéricos que activarán cada recomendación.
+
+La relación será:
+
+```text
+                  ¿Supera el umbral?
+                         │
+                    ┌────┴────┐
+                   NO        SÍ
+                   │          │
+              Sin alerta   Situación
+                           detectada
+                               │
+                               ▼
+                       Perfil financiero
+                               │
+                               ▼
+                     Nivel de intervención
+                               │
+                               ▼
+                     Recomendación base
+                               │
+                               ▼
+                    Recomendación final
+```
+
+Por lo tanto:
+
+**Los umbrales determinan cuándo actuar.**
+
+**La matriz determina qué acción/recomendación corresponde.**
+
+**El perfil determina la intensidad y prioridad de esa recomendación.**
+
+---
+
+# 11. Estado actual
+
+| Elemento                           | Estado                                       |
+| ---------------------------------- | -------------------------------------------- |
+| 11 categorías                      | Propuesta basada en información actual de DS |
+| Objetivo de cada recomendación     | Definido preliminarmente                     |
+| Tratamiento especial de categorías | Definido preliminarmente                     |
+| Niveles de intervención            | Propuestos                                   |
+| Adaptación al perfil               | Definida conceptualmente                     |
+| Priorización                       | Propuesta                                    |
+| Umbrales                           | Pendientes de validación                     |
+| Valores definitivos del perfil     | Pendientes de DS                             |
+| Textos finales de recomendaciones  | Pendientes de revisión                       |
+| Implementación                     | Pendiente                                    |
+
+---
+
+## 12. Nota de validación
+
+Esta matriz representa una **propuesta de comportamiento de negocio**, no una implementación ni una versión definitiva del motor.
+
+Las recomendaciones deberán revisarse nuevamente cuando:
+
+1. Data Science confirme los valores y estructura del perfil financiero.
+2. Se definan los umbrales definitivos.
+3. Se conozcan las variables adicionales disponibles.
+4. El equipo valide la prioridad de las situaciones.
+5. Se realicen pruebas con datos representativos.
