@@ -9,4 +9,6 @@
 ### 🚀 DataScience
 
 - [DataSet Inicial](DataSet-Inicial)
+- [DataSet Perfiles](DataSet-Perfiles)
+- [Modelo Perfilador](Modelo-Perfilador)
 - [API y Endpoints](API-y-Endpoints)
