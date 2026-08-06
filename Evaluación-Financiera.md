@@ -1,4 +1,9 @@
-# Evaluación Financiera
+# Investigación preliminar del análisis financiero
+
+Documento de referencia elaborado para comprender las posibles entradas, cálculos y dependencia del Motor de Recomendaciones respecto al modelo de perfil financiero.
+
+Estado: Investigación preliminar.
+No constituye la especificación definitiva del análisis financiero.
 
 > **Estado:** En desarrollo — MVP  
 > **Versión:** 1.1  
