@@ -190,8 +190,6 @@ El criterio principal será su posición dentro del ranking de gastos.
 
 Queda pendiente confirmar:
 
-* si siempre se analizarán exactamente 5 categorías cuando existan al menos 5;
-* cómo se comportará el motor cuando existan solamente 3 o 4 categorías;
 * cómo se resolverán empates entre categorías;
 * si todas las categorías seleccionadas deben producir necesariamente una recomendación;
 * qué ocurre cuando una categoría está entre las TOP 3-5 pero no presenta una situación que requiera recomendación.
@@ -577,70 +575,7 @@ recomendaciones
 
 Las recomendaciones se representan actualmente como textos.
 
-No se agregará información adicional al contrato de salida sin validación previa del equipo.
-
-En particular, no se asumirá que el backend debe devolver:
-
-* color;
-* prioridad;
-* nivel de atención;
-* categoría asociada a cada recomendación;
-
-salvo que estos elementos sean incorporados formalmente al contrato.
-
 ---
-
-# 17. Representación visual del perfil
-
-El frontend cuenta actualmente con una representación visual del perfil financiero mediante tres colores, decisión presentada y aceptada por el equipo:
-
-```text
-Saludable       → Verde
-En Observación  → Amarillo
-Riesgo          → Rojo
-```
-
-Esta representación corresponde al **perfil financiero**, no necesariamente a la prioridad de una recomendación.
-
-Por lo tanto:
-
-```text
-Perfil financiero
-        ↓
-Color de la tarjeta
-```
-
-es conceptualmente diferente de:
-
-```text
-Prioridad de recomendación
-        ↓
-Orden de recomendaciones
-```
-
-La implementación definitiva deberá mantener esta separación.
-
----
-
-# 18. Diferencia entre reglas del modelo y reglas del motor
-
-Es importante no confundir la lógica utilizada por Data Science para generar el perfil con las reglas utilizadas por el Motor de Recomendaciones.
-
-## Modelo de perfil — Data Science
-
-Utiliza variables financieras como:
-
-* nivel de endeudamiento;
-* relación gasto/ingreso;
-* frecuencia de ahorro.
-
-Para obtener:
-
-```text
-Saludable
-En Observación
-Riesgo
-```
 
 ## Motor de recomendaciones
 
