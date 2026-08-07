@@ -1,4 +1,4 @@
-# Especificación de Negocio — Motor de Recomendaciones Personalizadas
+# Motor de Recomendaciones Personalizadas
 
 **Versión:** 0.3  
 **Estado:** Propuesta actualizada — en validación  
