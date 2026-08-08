@@ -1,111 +1,140 @@
 # Motor de Recomendaciones Personalizadas
 
-**Versión:** 0.3  
-**Estado:** Propuesta actualizada — en validación  
-**Módulo:** Motor de Recomendaciones Personalizadas  
-**Dependencias:** Modelo de clasificación, modelo de perfil financiero y resumen de gastos  
-
----
-
 ## 1. Propósito
 
-El Motor de Recomendaciones Personalizadas tiene como objetivo transformar la información financiera del usuario en recomendaciones comprensibles, relevantes y adaptadas a su situación.
+El Motor de Recomendaciones Personalizadas tiene como objetivo generar consejos financieros adaptados a cada usuario a partir de:
 
-El motor utilizará el resumen de gastos agrupados por categoría y el perfil financiero proporcionado por Data Science para generar recomendaciones orientadas a la acción.
+* su **perfil financiero**;
+* sus **categorías de mayor gasto**;
+* las reglas de recomendación definidas para cada combinación de **categoría + perfil**.
 
-El objetivo no es únicamente identificar las categorías con mayor gasto, sino utilizar esa información como punto de partida para determinar qué recomendaciones pueden ser relevantes para el usuario.
+El motor utiliza el perfil financiero como contexto para determinar el tipo de recomendación que corresponde a cada categoría de gasto.
 
-Conceptualmente:
-
-```text
-Resumen de gastos
-        +
-Perfil financiero
-        ↓
-Motor de Recomendaciones
-        ↓
-Recomendaciones personalizadas
-```
+La cantidad de categorías analizadas y la cantidad máxima de recomendaciones generadas deben ser configurables.
 
 ---
 
 # 2. Alcance
 
-## 2.1. El motor contempla
+El motor es responsable de:
 
-El motor deberá:
+* Recibir el perfil financiero del usuario.
+* Recibir las categorías que forman parte del TOP N de gastos.
+* Identificar la recomendación correspondiente a cada combinación de categoría y perfil.
+* Asignar una prioridad a cada recomendación.
+* Ordenar las recomendaciones.
+* Aplicar el límite máximo de recomendaciones.
+* Devolver las recomendaciones resultantes.
 
-* recibir o utilizar un resumen de gastos agrupados por categoría;
-* identificar las categorías con mayor gasto;
-* seleccionar entre las 3 y 5 categorías con mayor gasto, según la definición acordada por el equipo;
-* aplicar reglas de negocio específicas para las categorías seleccionadas;
-* utilizar el perfil financiero proporcionado por Data Science;
-* adaptar la intensidad y el enfoque de las recomendaciones según el perfil;
-* priorizar y ordenar las recomendaciones cuando existan varias situaciones relevantes;
-* generar recomendaciones comprensibles y orientadas a la acción.
+El motor **no es responsable de**:
 
-## 2.2. El motor no contempla
+* Calcular el perfil financiero.
+* Clasificar transacciones.
+* Determinar las categorías de las transacciones.
+* Entrenar o ejecutar los modelos de Data Science.
+* Determinar cómo Data Science obtiene el perfil.
+* Presentar visualmente el perfil o las recomendaciones.
 
-El motor de recomendaciones no será responsable de:
-
-* clasificar las transacciones individuales;
-* entrenar modelos de Machine Learning;
-* determinar por sí mismo el perfil financiero;
-* modificar las categorías proporcionadas por Data Science;
-* reemplazar asesoramiento financiero profesional.
-
-La clasificación de las transacciones corresponde al modelo de clasificación de Data Science.
-
-La generación del perfil financiero corresponde al modelo de perfil de Data Science.
-
-El motor de recomendaciones utilizará ambos resultados como información de entrada para generar recomendaciones.
+Estas responsabilidades pertenecen a otros componentes del sistema.
 
 ---
 
-# 3. Separación de responsabilidades
+# 3. Principio fundamental del motor
 
-El funcionamiento conceptual del módulo es:
+El motor debe separar dos conceptos:
+
+### Regla de recomendación
+
+Determina:
+
+> **¿Qué consejo corresponde para esta categoría y este perfil?**
+
+Esta regla está definida por la combinación:
+
+**Categoría + Perfil financiero**
+
+### Regla de selección
+
+Determina:
+
+> **¿Qué categorías serán evaluadas y cuáles recomendaciones llegarán al resultado final?**
+
+Esta regla depende de:
+
+* `TOP_N`;
+* prioridad;
+* posición dentro del TOP N;
+* `MAX_RECOMENDACIONES`.
+
+Por lo tanto, modificar `TOP_N` o `MAX_RECOMENDACIONES` **no modifica la recomendación definida para una combinación de categoría + perfil**.
+
+---
+
+# 4. Información necesaria
+
+## 4.1 Perfil financiero
+
+El motor debe recibir uno de los perfiles:
+
+* **Saludable**
+* **En Observación**
+* **Riesgo**
+
+El motor utiliza el perfil como entrada y no necesita conocer el procedimiento utilizado para calcularlo.
+
+---
+
+## 4.2 Categorías de mayor gasto
+
+Las categorías utilizadas por el motor corresponden a las categorías que se encuentran entre las de mayor gasto del usuario.
+
+Actualmente se ha definido trabajar con un rango de:
+
+**TOP 3 a TOP 5**
+
+La cantidad concreta debe mantenerse configurable mediante:
+
+`TOP_N`
+
+Ejemplo:
 
 ```text
-Transacciones
-      │
-      ▼
-Modelo de clasificación DS
-      │
-      ▼
-Categoría de cada transacción
-      │
-      ▼
-Resumen de gastos
-      │
-      ├──────────────────────┐
-      │                      │
-      ▼                      ▼
-Información de gastos   Modelo de perfil DS
-                              │
-                              ▼
-                       Perfil financiero
-                              │
-                              ▼
-                 Motor de recomendaciones
-                              │
-                              ▼
-                     Recomendaciones
+TOP_N = 3
 ```
 
-El motor de recomendaciones no debe calcular nuevamente el perfil financiero.
+significa que se analizan las tres categorías de mayor gasto.
 
-La lógica que determina el perfil pertenece al modelo de Data Science.
+```text
+TOP_N = 5
+```
 
-La lógica que determina las recomendaciones pertenece al motor de negocio.
+significa que se analizan las cinco categorías de mayor gasto.
 
-Esta separación permite modificar el modelo de perfil sin tener que modificar necesariamente las reglas de recomendación.
+La posición de cada categoría debe conservarse porque se utilizará como criterio de ordenamiento cuando exista empate de prioridad.
 
 ---
 
-# 4. Categorías de gasto
+## 4.3 Cantidad máxima de recomendaciones
 
-Actualmente se consideran las siguientes 11 categorías, de acuerdo con la información proporcionada por Data Science:
+La cantidad final de recomendaciones debe ser configurable mediante:
+
+`MAX_RECOMENDACIONES`
+
+El valor definitivo todavía debe ser establecido por el equipo.
+
+Esto permite que el motor pueda generar, por ejemplo:
+
+* 3 recomendaciones;
+* 4 recomendaciones;
+* 5 recomendaciones;
+
+sin modificar las reglas de generación.
+
+---
+
+# 5. Categorías consideradas
+
+Las categorías actualmente consideradas son:
 
 1. Vivienda
 2. Servicios
@@ -119,522 +148,497 @@ Actualmente se consideran las siguientes 11 categorías, de acuerdo con la infor
 10. Educación
 11. Otros
 
-Estas categorías constituyen el universo actual de categorías utilizado por el proyecto.
-
-Mientras no exista una confirmación formal de que son definitivas, la documentación deberá tratarlas como la versión actualmente acordada/propuesta por el equipo.
+Estas categorías corresponden a la definición actualmente proporcionada por el equipo de Data Science.
 
 ---
 
-# 5. Selección de categorías relevantes
+# 6. Matriz base de recomendaciones
 
-## 5.1. Criterio principal
+Esta matriz constituye una de las principales reglas de negocio del motor.
 
-La selección de categorías para el motor se realizará utilizando el monto total gastado en cada categoría.
+Para cada combinación de categoría y perfil existe un comportamiento de recomendación previamente definido.
 
-Las categorías deberán ordenarse de mayor a menor según su monto de gasto.
+La recomendación correspondiente a una combinación **no cambia debido a la posición TOP N ni a la cantidad máxima de recomendaciones**.
 
-El motor trabajará con las **3 a 5 categorías con mayor gasto**, de acuerdo con la definición acordada por el equipo.
+Lo que cambia es si esa combinación llega o no a ser evaluada y posteriormente incluida en el resultado.
 
-Conceptualmente:
+## Matriz de las 33 combinaciones
+
+| Categoría           | 🟢 Saludable                                                                                     | 🟡 En Observación                                                                                      | 🔴 Riesgo                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vivienda**        | Mantener una planificación estable del gasto de vivienda y evitar que aumente sin justificación. | Revisar el peso del gasto de vivienda dentro del presupuesto y buscar oportunidades de optimización.   | Priorizar la revisión del gasto de vivienda y evaluar alternativas para reducir la presión financiera cuando sea viable.              |
+| **Servicios**       | Mantener controlados los servicios mediante hábitos de consumo eficientes.                       | Revisar servicios recurrentes y reducir consumos o costos que puedan optimizarse.                      | Priorizar la reducción de servicios no esenciales y revisar contratos o consumos para disminuir gastos.                               |
+| **Alimentación**    | Mantener una planificación de compras que permita conservar el gasto bajo control.               | Revisar hábitos de compra y planificar mejor las compras para evitar gastos innecesarios.              | Priorizar la planificación de compras y reducir gastos evitables en alimentación sin comprometer necesidades básicas.                 |
+| **Transporte**      | Mantener una planificación eficiente de los gastos de transporte.                                | Revisar alternativas de transporte y gastos recurrentes que puedan optimizarse.                        | Priorizar alternativas de menor costo y reducir gastos de transporte evitables cuando sea posible.                                    |
+| **Restaurante**     | Mantener el gasto dentro de un presupuesto destinado a consumo fuera del hogar.                  | Reducir la frecuencia de comidas fuera del hogar y establecer un límite de gasto.                      | Priorizar la reducción de gastos en restaurantes y limitar el consumo fuera del hogar mientras se estabiliza la situación financiera. |
+| **Entretenimiento** | Mantener un presupuesto definido para entretenimiento.                                           | Revisar gastos de entretenimiento y establecer límites para evitar afectar la capacidad de ahorro.     | Priorizar la reducción de gastos de entretenimiento y concentrarse temporalmente en gastos esenciales.                                |
+| **Vestuario**       | Planificar las compras de vestuario y evitar compras innecesarias.                               | Revisar la frecuencia de compras y priorizar necesidades sobre compras no planificadas.                | Reducir temporalmente las compras de vestuario no esenciales y priorizar únicamente necesidades.                                      |
+| **Electrónicos**    | Planificar las compras de electrónicos y priorizar necesidades reales.                           | Evitar compras impulsivas y evaluar si las adquisiciones pueden postergarse.                           | Postergar compras de electrónicos no esenciales y priorizar la recuperación de la estabilidad financiera.                             |
+| **Salud**           | Mantener una planificación preventiva para afrontar gastos de salud.                             | Revisar la planificación de gastos médicos y procurar contar con una reserva para necesidades futuras. | Priorizar la planificación de gastos de salud y evitar recomendaciones que impliquen postergar necesidades médicas.                   |
+| **Educación**       | Mantener una planificación adecuada de los gastos educativos.                                    | Revisar el impacto de los gastos educativos en el presupuesto y planificar pagos futuros.              | Priorizar la sostenibilidad del gasto educativo y revisar alternativas de financiamiento o planificación cuando corresponda.          |
+| **Otros**           | Revisar periódicamente los gastos clasificados como "Otros" para mantenerlos identificados.      | Analizar y desglosar los gastos "Otros" para identificar oportunidades de control.                     | Priorizar la identificación y revisión de los gastos "Otros", especialmente cuando estén contribuyendo a la presión financiera.       |
+
+---
+
+# 7. Naturaleza de las recomendaciones
+
+La matriz anterior también establece una diferencia importante entre tipos de gasto.
+
+## 7.1 Categorías susceptibles de optimización
+
+* Restaurante
+* Entretenimiento
+* Vestuario
+* Electrónicos
+
+Estas categorías permiten recomendaciones más directas relacionadas con:
+
+* reducción;
+* límites de gasto;
+* postergación;
+* control de compras;
+* priorización de necesidades.
+
+El nivel de exigencia de la recomendación aumenta cuando el perfil es más desfavorable.
+
+---
+
+## 7.2 Categorías esenciales
+
+* Vivienda
+* Servicios
+* Alimentación
+* Transporte
+
+En estas categorías no se debe asumir que un gasto elevado implica que deba eliminarse o reducirse indiscriminadamente.
+
+Las recomendaciones deben orientarse principalmente a:
+
+* planificación;
+* optimización;
+* revisión;
+* búsqueda de alternativas;
+* reducción de gastos evitables.
+
+---
+
+## 7.3 Categorías sensibles
+
+* Salud
+* Educación
+
+Estas categorías requieren especial cuidado.
+
+Incluso cuando el perfil sea **Riesgo**, las recomendaciones no deben sugerir automáticamente postergar o eliminar necesidades médicas o educativas.
+
+La recomendación debe orientarse a:
+
+* planificación;
+* sostenibilidad;
+* organización;
+* búsqueda de alternativas;
+* previsión financiera.
+
+---
+
+## 7.4 Categoría Otros
+
+La categoría `Otros` puede contener gastos de diferente naturaleza.
+
+Por ello, el motor debe priorizar:
+
+* identificación;
+* revisión;
+* desglose;
+* control.
+
+No debe asumir automáticamente que estos gastos son innecesarios.
+
+---
+
+# 8. Prioridad de las recomendaciones
+
+Además del texto de recomendación, cada combinación debe tener una prioridad:
+
+* **Alta**
+* **Media**
+* **Baja**
+
+La prioridad representa la importancia de atender la recomendación dentro del conjunto generado.
+
+La prioridad es independiente de la posición TOP N.
+
+Por ejemplo:
 
 ```text
-Resumen de gastos
-       ↓
-Ordenar categorías por monto
-       ↓
-Seleccionar TOP 3 — TOP 5
-       ↓
-Aplicar reglas de recomendación
+Restaurante + Riesgo
+→ Prioridad Alta
 ```
+
+La recomendación seguirá siendo de prioridad Alta aunque Restaurante sea TOP 1, TOP 3 o TOP 5.
+
+---
+
+# 9. Matriz propuesta de prioridades
+
+La asignación actual propuesta es:
+
+| Categoría       | 🟢 Saludable | 🟡 En Observación | 🔴 Riesgo |
+| --------------- | :----------: | :---------------: | :-------: |
+| Vivienda        |     Baja     |       Media       |    Alta   |
+| Servicios       |     Baja     |       Media       |    Alta   |
+| Alimentación    |     Baja     |       Media       |    Alta   |
+| Transporte      |     Baja     |       Media       |    Alta   |
+| Restaurante     |     Baja     |       Media       |    Alta   |
+| Entretenimiento |     Baja     |       Media       |    Alta   |
+| Vestuario       |     Baja     |       Media       |    Alta   |
+| Electrónicos    |     Baja     |       Media       |    Alta   |
+| Salud           |     Baja     |       Media       |   Media   |
+| Educación       |     Baja     |       Media       |   Media   |
+| Otros           |     Baja     |       Media       |    Alta   |
+
+### Consideración
+
+La prioridad de **Salud** y **Educación** en un perfil de Riesgo se mantiene en Media para evitar que el motor interprete automáticamente una situación financiera desfavorable como una necesidad de reducir o postergar gastos fundamentales.
+
+Esta matriz debe considerarse una **propuesta de negocio hasta su validación definitiva por el equipo**.
+
+---
+
+# 10. Flujo general del motor
+
+El funcionamiento puede representarse de la siguiente manera:
+
+```text
+Perfil financiero
+        +
+Categorías TOP_N
+        +
+TOP_N
+        +
+MAX_RECOMENDACIONES
+        │
+        ▼
+Seleccionar categorías
+        │
+        ▼
+Categoría + Perfil
+        │
+        ▼
+Consultar matriz de recomendaciones
+        │
+        ▼
+Asignar prioridad
+        │
+        ▼
+Ordenar recomendaciones
+        │
+        ▼
+Aplicar MAX_RECOMENDACIONES
+        │
+        ▼
+Resultado final
+```
+
+---
+
+# 11. Paso 1 — Selección mediante TOP_N
+
+El motor recibe las categorías ordenadas según gasto y selecciona las primeras `TOP_N`.
 
 Ejemplo:
 
 ```text
-Vivienda          1500
-Alimentación       700
-Restaurante        500
-Transporte         300
-Entretenimiento    100
-Vestuario           80
+TOP_N = 3
 ```
 
-Las categorías seleccionadas serían:
+Entrada:
 
-```text
-1. Vivienda
-2. Alimentación
-3. Restaurante
-4. Transporte
-5. Entretenimiento
-```
+| Posición | Categoría       |
+| -------: | --------------- |
+|        1 | Restaurante     |
+|        2 | Vivienda        |
+|        3 | Transporte      |
+|        4 | Entretenimiento |
+|        5 | Electrónicos    |
 
-si el caso requiere analizar cinco categorías.
+El motor solamente evalúa:
 
-## 5.2. Diferencia respecto a los umbrales
-
-La selección de categorías relevantes **no dependerá de umbrales financieros predefinidos**.
-
-La posición de una categoría dentro del resumen de gastos determinará si forma parte del conjunto de categorías analizadas.
-
-Por lo tanto, el motor no necesita establecer inicialmente una regla como:
-
-```text
-gasto_categoria / ingreso > X%
-```
-
-para decidir si una categoría entra al análisis.
-
-El criterio principal será su posición dentro del ranking de gastos.
-
-## 5.3. Situaciones que todavía requieren validación
-
-Queda pendiente confirmar:
-
-* cómo se resolverán empates entre categorías;
-* si todas las categorías seleccionadas deben producir necesariamente una recomendación;
-* qué ocurre cuando una categoría está entre las TOP 3-5 pero no presenta una situación que requiera recomendación.
+1. Restaurante
+2. Vivienda
+3. Transporte
 
 ---
 
-# 6. Perfil financiero proporcionado por Data Science
+# 12. Paso 2 — Aplicación de la matriz de recomendaciones
 
-Data Science informó que el modelo de perfil fue entrenado utilizando perfiles generados a partir de movimientos transaccionales del dataset inicial.
+Para cada categoría seleccionada se consulta el perfil financiero.
 
-Para la generación de dichos perfiles se utilizaron, entre otros, los siguientes elementos:
-
-* ingresos;
-* gastos;
-* nivel de endeudamiento;
-* frecuencia de ahorro.
-
-La definición del perfil utilizada por Data Science se basa en un sistema de puntuación.
-
-## 6.1. Sistema de puntuación
-
-| Variable               | Condición     | Puntaje |
-| ---------------------- | ------------- | ------: |
-| Nivel de endeudamiento | < 30%         |      +2 |
-| Nivel de endeudamiento | 30% – 59%     |      +1 |
-| Nivel de endeudamiento | ≥ 60%         |       0 |
-| Relación gasto/ingreso | ≤ 70%         |      +2 |
-| Relación gasto/ingreso | > 70% y ≤ 90% |      +1 |
-| Relación gasto/ingreso | > 90%         |       0 |
-| Frecuencia de ahorro   | Alta          |      +1 |
-| Frecuencia de ahorro   | Media         |       0 |
-| Frecuencia de ahorro   | Baja          |      -1 |
-
-La relación gasto/ingreso corresponde a:
+Ejemplo:
 
 ```text
-gasto_total / ingreso_mensual
+Perfil = Riesgo
+Categoría = Restaurante
 ```
 
-## 6.2. Clasificación del perfil
+El motor obtiene de la matriz:
 
-| Puntaje total | Perfil financiero |
-| ------------: | ----------------- |
-|  4 o superior | Saludable         |
-|         2 – 3 | En Observación    |
-|         0 – 1 | Riesgo            |
+> Priorizar la reducción de gastos en restaurantes y limitar el consumo fuera del hogar mientras se estabiliza la situación financiera.
 
-Estos perfiles y rangos corresponden a la información actualmente proporcionada por Data Science.
+Si la categoría fuera Salud:
+
+```text
+Perfil = Riesgo
+Categoría = Salud
+```
+
+el motor obtiene:
+
+> Priorizar la planificación de gastos de salud y evitar recomendaciones que impliquen postergar necesidades médicas.
+
+Por lo tanto, la matriz permite mantener un comportamiento coherente y predefinido.
 
 ---
 
-# 7. Uso del perfil dentro del motor
+# 13. Paso 3 — Asignación de prioridad
 
-El perfil financiero no determina por sí mismo qué categoría debe generar una recomendación.
+A cada recomendación se le asigna la prioridad definida para su combinación.
 
-El perfil se utilizará para adaptar el enfoque, intensidad y prioridad de las recomendaciones generadas a partir de las categorías seleccionadas.
+Ejemplo:
 
-Conceptualmente:
-
-```text
-TOP 3 — TOP 5 categorías
-             +
-      Perfil financiero
-             ↓
-    Reglas de recomendación
-             ↓
-     Recomendación adaptada
-```
-
-La propuesta actual es:
-
-| Perfil         | Enfoque de recomendación |
-| -------------- | ------------------------ |
-| Saludable      | Preventivo               |
-| En Observación | Correctivo               |
-| Riesgo         | Prioritario              |
-
-### Perfil Saludable
-
-Las recomendaciones deben ser principalmente preventivas.
-
-El objetivo es ayudar al usuario a conservar buenos hábitos y evitar un deterioro futuro.
-
-### Perfil En Observación
-
-Las recomendaciones deben ser principalmente correctivas.
-
-El objetivo es señalar situaciones que requieren atención y proponer cambios antes de que generen una presión financiera mayor.
-
-### Perfil Riesgo
-
-Las recomendaciones deben ser prioritarias y más directas.
-
-El objetivo es señalar las situaciones que pueden estar contribuyendo a la presión financiera y orientar al usuario hacia acciones de mayor prioridad.
-
-La adaptación de la recomendación según estos tres perfiles constituye una regla propuesta del motor.
-
-Data Science define los perfiles; la intensidad de las recomendaciones pertenece a la lógica de negocio del motor.
+| Categoría   | Perfil | Prioridad |
+| ----------- | ------ | --------- |
+| Restaurante | Riesgo | Alta      |
+| Vivienda    | Riesgo | Alta      |
+| Salud       | Riesgo | Media     |
 
 ---
 
-# 8. Principios de evaluación
+# 14. Paso 4 — Ordenamiento
 
-Una categoría seleccionada entre las de mayor gasto no implica automáticamente que exista un comportamiento financiero negativo.
+El primer criterio de ordenamiento es:
 
-El hecho de que una categoría tenga un monto elevado solamente determina que será considerada por el motor.
+**Prioridad**
 
-La recomendación deberá depender de la naturaleza de la categoría, el contexto disponible y el perfil financiero.
+```text
+Alta
+↓
+Media
+↓
+Baja
+```
 
-Cuando la información esté disponible, el motor podrá considerar:
+El segundo criterio es:
 
-* relación del gasto con el ingreso;
-* proporción respecto al gasto total;
-* frecuencia;
-* recurrencia;
-* monto individual;
-* contexto de la categoría;
-* nivel de endeudamiento;
-* frecuencia de ahorro;
-* perfil financiero.
+**Posición dentro del TOP N**
+
+Cuando dos recomendaciones tienen la misma prioridad, se muestra primero aquella cuya categoría tenga una posición superior en el TOP N.
+
+Ejemplo:
+
+| Categoría   | TOP | Prioridad |
+| ----------- | --: | --------- |
+| Restaurante |   1 | Alta      |
+| Transporte  |   3 | Alta      |
+| Vivienda    |   5 | Alta      |
+
+Resultado:
+
+1. Restaurante
+2. Transporte
+3. Vivienda
 
 Por lo tanto:
 
-> **Ser una de las categorías con mayor gasto no significa automáticamente que el usuario deba reducir ese gasto.**
-
-Por ejemplo, una categoría como Salud puede ocupar una posición alta debido a una necesidad médica legítima.
+> **La prioridad determina la importancia de la recomendación y la posición TOP N funciona como criterio de desempate.**
 
 ---
 
-# 9. Reglas generales de recomendación
+# 15. Paso 5 — Aplicación de MAX_RECOMENDACIONES
 
-La categoría seleccionada determinará el contexto de la recomendación.
+Una vez ordenadas las recomendaciones, se devuelve como máximo la cantidad establecida en:
 
-La recomendación deberá responder principalmente:
+`MAX_RECOMENDACIONES`
 
-> ¿Qué debería considerar o hacer el usuario respecto a esta categoría?
-
-Las reglas deberán evitar recomendaciones genéricas que no tengan relación con la naturaleza del gasto.
-
----
-
-# 10. Recomendaciones por categoría
-
-La siguiente tabla establece el comportamiento de negocio propuesto.
-
-| Categoría       | Situación a considerar                          | Recomendación base                                                            |
-| --------------- | ----------------------------------------------- | ----------------------------------------------------------------------------- |
-| Vivienda        | Gasto elevado dentro del presupuesto            | Revisar el costo de vivienda y buscar oportunidades de optimización           |
-| Servicios       | Gasto elevado o recurrente                      | Revisar consumo, contratos y servicios que puedan optimizarse                 |
-| Alimentación    | Gasto elevado dentro del presupuesto            | Revisar planificación y distribución del presupuesto destinado a alimentación |
-| Transporte      | Gasto elevado o recurrente                      | Identificar oportunidades para optimizar los gastos de transporte             |
-| Restaurante     | Gasto discrecional elevado                      | Reducir frecuencia o establecer un presupuesto específico                     |
-| Entretenimiento | Gasto discrecional elevado                      | Establecer límites para mantener el gasto bajo control                        |
-| Vestuario       | Gasto elevado o recurrente                      | Planificar compras y diferenciar necesidades de gastos discrecionales         |
-| Electrónicos    | Compra o gasto de alto impacto                  | Planificar compras de alto valor y evaluar su impacto presupuestario          |
-| Salud           | Presión financiera asociada a gastos de salud   | Planificar el impacto financiero sin recomendar reducir necesidades médicas   |
-| Educación       | Presión financiera asociada a gastos educativos | Planificar gastos educativos y evaluar alternativas                           |
-| Otros           | Proporción elevada de gastos no identificados   | Revisar y desglosar los gastos clasificados como "Otros"                      |
-
-Estas reglas constituyen una propuesta inicial y deberán validarse con el equipo antes de la implementación.
-
----
-
-# 11. Adaptación de recomendaciones por perfil
-
-La recomendación base deberá conservar su objetivo, pero cambiar su intensidad de acuerdo con el perfil financiero.
-
-| Categoría       | Saludable                                                                  | En Observación                                                                            | Riesgo                                                                                               |
-| --------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Vivienda        | Mantener una proporción sostenible y revisar oportunidades de optimización | Revisar el costo de vivienda y buscar alternativas que reduzcan la presión presupuestaria | Priorizar la revisión del gasto de vivienda y buscar alternativas para reducir la presión financiera |
-| Servicios       | Mantener controlado el consumo                                             | Identificar servicios o consumos que puedan optimizarse                                   | Priorizar la reducción de gastos no esenciales o susceptibles de optimización                        |
-| Alimentación    | Mantener una planificación adecuada                                        | Revisar la distribución del gasto                                                         | Priorizar la optimización sin comprometer necesidades básicas                                        |
-| Transporte      | Mantener controlados los gastos                                            | Revisar frecuencia, alternativas y costos                                                 | Priorizar alternativas que reduzcan la presión financiera                                            |
-| Restaurante     | Mantener bajo control la frecuencia                                        | Reducir frecuencia o establecer un límite                                                 | Priorizar la reducción del gasto discrecional                                                        |
-| Entretenimiento | Mantener un presupuesto definido                                           | Reducir o controlar el gasto                                                              | Priorizar la reducción del gasto mientras se estabiliza la situación                                 |
-| Vestuario       | Planificar compras                                                         | Revisar frecuencia y necesidad                                                            | Priorizar la reducción de compras discrecionales                                                     |
-| Electrónicos    | Planificar compras de alto valor                                           | Evaluar impacto de nuevas compras                                                         | Priorizar la postergación o revisión de compras no esenciales de alto valor                          |
-| Salud           | Mantener planificación para gastos médicos                                 | Revisar impacto presupuestario y planificar                                               | Priorizar la planificación financiera sin recomendar reducir atención médica necesaria               |
-| Educación       | Mantener planificación                                                     | Revisar impacto y alternativas                                                            | Priorizar planificación y alternativas sin asumir que debe eliminarse                                |
-| Otros           | Revisar periódicamente la composición                                      | Identificar y clasificar gastos                                                           | Priorizar la revisión y desagregación antes de recomendar reducciones                                |
-
-La matriz anterior representa una propuesta de negocio y deberá ser validada antes de la implementación.
-
----
-
-# 12. Reglas especiales por categoría
-
-## 12.1. Salud
-
-Un gasto elevado en Salud no debe interpretarse automáticamente como un comportamiento financiero negativo.
-
-El motor no deberá recomendar simplemente:
-
-> "Reduce tus gastos médicos."
-
-Debe centrarse en la planificación y el impacto económico de la situación.
-
----
-
-## 12.2. Educación
-
-Un gasto elevado puede representar una inversión de largo plazo.
-
-La recomendación deberá considerar planificación y alternativas antes de sugerir una reducción.
-
----
-
-## 12.3. Vivienda
-
-Al tratarse de una necesidad básica, no deberá recomendarse automáticamente eliminar o reducir el gasto.
-
-La orientación deberá centrarse en sostenibilidad y optimización.
-
----
-
-## 12.4. Alimentación
-
-La recomendación deberá orientarse a planificación y optimización.
-
-No deberá recomendarse reducir indiscriminadamente las necesidades alimentarias.
-
----
-
-## 12.5. Transporte
-
-No deberá asumirse que todo gasto de transporte es prescindible.
-
-Puede estar relacionado con trabajo, educación u otras actividades esenciales.
-
----
-
-## 12.6. Electrónicos
-
-Una compra puntual de alto valor no necesariamente representa un patrón de mala administración.
-
-Cuando sea posible, deberá diferenciarse:
+Ejemplo:
 
 ```text
-Compra puntual ≠ gasto recurrente
+MAX_RECOMENDACIONES = 3
 ```
+
+Si existen:
+
+1. Restaurante — Alta
+2. Vivienda — Alta
+3. Transporte — Alta
+4. Salud — Media
+5. Educación — Media
+
+el resultado será:
+
+1. Restaurante
+2. Vivienda
+3. Transporte
+
+El cambio de `MAX_RECOMENDACIONES` no modifica ninguna de las reglas de la matriz.
 
 ---
 
-## 12.7. Otros
+# 16. Relación entre las reglas
 
-Un valor elevado no permite conocer la naturaleza real del gasto.
+Es importante diferenciar las funciones de cada elemento:
 
-La primera recomendación deberá orientarse a identificar y desglosar esos gastos.
+| Elemento                      | Función                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| **Perfil**                    | Determina el contexto financiero del usuario.                            |
+| **Categoría**                 | Determina sobre qué gasto se realizará la recomendación.                 |
+| **Matriz de recomendaciones** | Determina qué consejo corresponde a cada combinación categoría + perfil. |
+| **Prioridad**                 | Determina qué tan importante es atender la recomendación.                |
+| **TOP_N**                     | Determina qué categorías serán evaluadas.                                |
+| **Posición TOP_N**            | Resuelve empates de prioridad.                                           |
+| **MAX_RECOMENDACIONES**       | Determina cuántas recomendaciones se devuelven.                          |
 
----
-
-# 13. Priorización de recomendaciones
-
-Cuando varias de las categorías seleccionadas puedan generar recomendaciones, el motor deberá evitar presentar una lista indiscriminada de mensajes.
-
-La prioridad se utilizará principalmente para determinar:
-
-* qué recomendaciones son más relevantes;
-* qué recomendaciones deben aparecer primero;
-* cuáles pueden descartarse si existe un límite de recomendaciones.
-
-Como propuesta inicial:
-
-### Prioridad alta
-
-Situaciones que puedan afectar significativamente la estabilidad financiera.
-
-### Prioridad media
-
-Situaciones que puedan reducir la capacidad de ahorro o requieran corrección.
-
-### Prioridad baja
-
-Situaciones preventivas o de menor impacto.
-
-Los gastos discrecionales podrán adquirir mayor prioridad cuando coincidan con un perfil de Riesgo y exista una presión financiera significativa.
-
-La lógica definitiva de priorización deberá validarse antes de la implementación.
+Esto evita mezclar las reglas de **generación** con las reglas de **selección y ordenamiento**.
 
 ---
 
-# 14. Cantidad de recomendaciones
+# 17. Ejemplo completo
 
-El formato actual de respuesta contempla una lista de recomendaciones:
-
-```json
-"recomendaciones": [
-  "Recomendación 1",
-  "Recomendación 2"
-]
-```
-
-La cantidad máxima definitiva de recomendaciones deberá confirmarse con el equipo.
-
-La tarjeta de trabajo contempla actualmente un máximo de 5 recomendaciones, mientras que la definición funcional actual establece trabajar con las 3 a 5 categorías con mayor gasto.
-
-Estas dos reglas deben distinguirse:
+Supongamos:
 
 ```text
-3 — 5 categorías analizadas
-              ≠
-cantidad de recomendaciones generadas
+Perfil = Riesgo
+TOP_N = 5
+MAX_RECOMENDACIONES = 3
 ```
 
-No todas las categorías analizadas necesariamente deben producir una recomendación.
+Categorías:
 
-La cantidad definitiva de recomendaciones deberá validarse antes de la implementación.
+| TOP | Categoría       |
+| --: | --------------- |
+|   1 | Salud           |
+|   2 | Restaurante     |
+|   3 | Entretenimiento |
+|   4 | Vivienda        |
+|   5 | Educación       |
+
+Aplicando la matriz:
+
+| TOP | Categoría       | Prioridad |
+| --: | --------------- | --------- |
+|   1 | Salud           | Media     |
+|   2 | Restaurante     | Alta      |
+|   3 | Entretenimiento | Alta      |
+|   4 | Vivienda        | Alta      |
+|   5 | Educación       | Media     |
+
+Ordenadas por prioridad y posteriormente por TOP:
+
+1. Restaurante — Alta — TOP 2
+2. Entretenimiento — Alta — TOP 3
+3. Vivienda — Alta — TOP 4
+4. Salud — Media — TOP 1
+5. Educación — Media — TOP 5
+
+Aplicando:
+
+```text
+MAX_RECOMENDACIONES = 3
+```
+
+Resultado:
+
+1. Restaurante
+2. Entretenimiento
+3. Vivienda
+
+La recomendación de Salud no aparece en este resultado porque su prioridad es Media y existe un límite de tres recomendaciones.
+
+Este comportamiento deberá revisarse si posteriormente el equipo determina que alguna categoría debe tener una inclusión garantizada.
 
 ---
 
-# 15. Relación entre categoría, perfil y recomendación
+# 18. Datos necesarios para la implementación
 
-La lógica propuesta puede representarse de la siguiente manera:
+## Entradas
+
+El motor necesita conceptualmente:
 
 ```text
-Resumen de gastos
-        │
-        ▼
-Ordenar por monto
-        │
-        ▼
-Seleccionar TOP 3 — TOP 5
-        │
-        ▼
-Evaluar categorías seleccionadas
-        │
-        ▼
-Aplicar regla de categoría
-        │
-        ▼
-       Perfil
-        │
-   ┌────┼────┐
-   ▼    ▼    ▼
- Saludable  Observ.  Riesgo
-   │    │    │
-   ▼    ▼    ▼
-Preventiva Correctiva Prioritaria
-        │
-        ▼
-Generar recomendaciones
-        │
-        ▼
-Priorizar y ordenar
-        │
-        ▼
-recomendaciones[]
+perfilFinanciero
+categoriasTop
+TOP_N
+MAX_RECOMENDACIONES
 ```
 
-Esta separación permite distinguir tres conceptos:
+Cada elemento de `categoriasTop` debe permitir conocer como mínimo:
 
-1. **Ranking de gasto:** determina qué categorías serán analizadas.
-2. **Regla de categoría:** determina qué tipo de recomendación corresponde.
-3. **Perfil financiero:** determina la intensidad y prioridad de la recomendación.
+```text
+categoria
+posicion
+```
+
+El monto del gasto puede mantenerse como dato adicional si posteriormente se determina que alguna regla del motor lo necesita.
 
 ---
 
-# 16. Formato de salida
+## Reglas internas
 
-De acuerdo con el formato actualmente definido para el proyecto, la respuesta contempla:
+La implementación deberá disponer de:
 
-```json
-{
-  "perfil_financiero": "En observacion",
-  "probabilidad": 0.82,
-  "resumen_gastos": {
-    "alimentacion": 420,
-    "transporte": 300,
-    "entretenimiento": 40
-  },
-  "recomendaciones": [
-    "Monitorear gastos recurrentes de entretenimiento",
-    "Aumentar reserva financiera mensual"
-  ]
-}
-```
-
-El motor de recomendaciones deberá producir o contribuir a la generación del campo:
-
-```text
-recomendaciones
-```
-
-Las recomendaciones se representan actualmente como textos.
+1. Catálogo de categorías.
+2. Matriz de recomendaciones categoría + perfil.
+3. Matriz de prioridades categoría + perfil.
+4. Regla de ordenamiento.
+5. Parámetro `TOP_N`.
+6. Parámetro `MAX_RECOMENDACIONES`.
 
 ---
 
-## Motor de recomendaciones
+# 19. Información pendiente de validación
 
-Utiliza:
+Antes de considerar la implementación como definitiva, deben confirmarse:
 
-* resumen de gastos;
-* categorías con mayor gasto;
-* reglas específicas de categoría;
-* perfil financiero.
+* Formato definitivo del perfil recibido desde Data Science.
+* Valores exactos que puede asumir el perfil.
+* Formato definitivo de las categorías.
+* Si las categorías llegarán ordenadas por gasto.
+* Si el Backend recibirá el monto asociado a cada categoría.
+* Valor inicial de `TOP_N`.
+* Valor inicial de `MAX_RECOMENDACIONES`.
+* Confirmación definitiva de las 11 categorías.
+* Validación de la matriz de recomendaciones.
+* Validación de la matriz de prioridades.
+* Validación de los textos definitivos.
 
-Para determinar:
+---
 
-```text
-Recomendaciones preventivas
-Recomendaciones correctivas
-Recomendaciones prioritarias
-```
+# 20. Decisiones actuales
 
-Por lo tanto:
+| Decisión                                             | Estado                   |
+| ---------------------------------------------------- | ------------------------ |
+| Utilizar las categorías de mayor gasto               | Definido                 |
+| Trabajar con TOP 3 a TOP 5                           | Definido conceptualmente |
+| Mantener `TOP_N` configurable                        | Definido                 |
+| Mantener `MAX_RECOMENDACIONES` configurable          | Definido                 |
+| Utilizar el perfil para personalizar recomendaciones | Definido                 |
+| Matriz de 33 combinaciones categoría + perfil        | Propuesta definida       |
+| Prioridades Alta / Media / Baja                      | Propuesta definida       |
+| Prioridad antes que posición TOP                     | Definido                 |
+| TOP como criterio de desempate                       | Definido                 |
+| Regla de protección obligatoria para categorías      | No definida              |
+| Valor definitivo de `MAX_RECOMENDACIONES`            | Pendiente                |
+| Contrato definitivo Backend ↔ Data Science           | Pendiente                |
+| Validación final de las matrices                     | Pendiente                |
 
-```text
-Modelo DS
-Variables financieras
-      ↓
-Perfil
+---
 
-Motor de recomendaciones
-TOP 3 — TOP 5 categorías + Perfil
-      ↓
-Recomendaciones
-```
+# 21. Resumen del comportamiento
 
+El motor funciona bajo el siguiente principio:
 
-# Resumen ejecutivo
+> **Las categorías de mayor gasto determinan qué gastos serán analizados; el perfil financiero determina el contexto de la recomendación; la matriz de categoría + perfil determina qué consejo corresponde; la prioridad determina su importancia; la posición dentro del TOP N resuelve empates; y `MAX_RECOMENDACIONES` determina cuántos consejos se entregan finalmente.**
 
-El Motor de Recomendaciones Personalizadas transforma el resumen de gastos y el perfil financiero del usuario en recomendaciones comprensibles y orientadas a la acción.
+La matriz de recomendaciones constituye la **regla de negocio base del motor** y permanece independiente de la cantidad de categorías seleccionadas y de la cantidad máxima de recomendaciones.
 
-El modelo de Data Science determina el perfil financiero del usuario:
-
-```text
-Saludable
-En Observación
-Riesgo
-```
-
-El Motor de Recomendaciones no vuelve a calcular dicho perfil.
-
-En su lugar, utiliza el resumen de gastos para identificar las **3 a 5 categorías con mayor gasto** y aplica sobre ellas las reglas de negocio correspondientes.
-
-El perfil financiero se utiliza para adaptar la intensidad y prioridad de las recomendaciones:
-
-```text
-Saludable       → Preventiva
-En Observación  → Correctiva
-Riesgo          → Prioritaria
-```
-
-La selección de las categorías se basa actualmente en el ranking de gasto y no en umbrales financieros.
-
-Las reglas específicas por categoría, la priorización definitiva, la cantidad máxima de recomendaciones y algunos detalles del contrato técnico permanecen en validación.
-
-La implementación deberá realizarse una vez que la especificación de negocio sea validada por el equipo.
+Los cambios en `TOP_N` o `MAX_RECOMENDACIONES` afectan la selección y el resultado final, pero **no alteran el contenido de las recomendaciones definidas para cada combinación de categoría y perfil**.
