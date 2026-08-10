@@ -1,644 +1,994 @@
-# Motor de Recomendaciones Personalizadas
+# Motor de Recomendaciones
 
-## 1. Propósito
+## 1. Objetivo
 
-El Motor de Recomendaciones Personalizadas tiene como objetivo generar consejos financieros adaptados a cada usuario a partir de:
+El Motor de Recomendaciones es el componente encargado de generar recomendaciones financieras a partir de:
 
-* su **perfil financiero**;
-* sus **categorías de mayor gasto**;
-* las reglas de recomendación definidas para cada combinación de **categoría + perfil**.
+* el perfil financiero del usuario;
+* las categorías que forman parte del TOP de gastos;
+* las reglas definidas para cada combinación de categoría y perfil.
 
-El motor utiliza el perfil financiero como contexto para determinar el tipo de recomendación que corresponde a cada categoría de gasto.
+El motor **no calcula el perfil financiero** ni clasifica las transacciones. Estas responsabilidades pertenecen a otros componentes del sistema.
 
-La cantidad de categorías analizadas y la cantidad máxima de recomendaciones generadas deben ser configurables.
+Su responsabilidad comienza cuando dispone del perfil financiero y de las categorías que deben ser evaluadas.
 
 ---
 
-# 2. Alcance
+## 2. Alcance
+
+El motor actualmente implementa:
+
+* selección de reglas según categoría y perfil financiero;
+* generación de candidatos de recomendación;
+* asignación de prioridades;
+* ordenamiento de recomendaciones;
+* aplicación de un límite máximo de recomendaciones;
+* validación de las entradas principales;
+* exposición de un endpoint provisional para pruebas;
+* pruebas unitarias e integración mediante HTTP.
+
+La implementación actual funciona de forma independiente y **todavía no está integrada con el flujo completo de Análisis Financiero**.
+
+El endpoint disponible actualmente permite probar el motor mediante herramientas como Postman o Swagger.
+
+---
+
+## 3. Estado actual
+
+### Implementado
+
+* Catálogo de reglas.
+* 11 categorías de gasto.
+* 3 perfiles financieros.
+* 33 combinaciones categoría + perfil.
+* Prioridades `ALTA`, `MEDIA` y `BAJA`.
+* Ordenamiento por prioridad.
+* Desempate mediante posición dentro del TOP.
+* Configuración de `MAX_RECOMENDACIONES`.
+* DTOs de entrada y salida.
+* Modelos de dominio.
+* Servicio principal.
+* Endpoint HTTP provisional.
+* Tests unitarios.
+* Test de integración.
+
+### Pendiente
+
+La integración con `AnalisisFinancieroService` todavía debe completarse.
+
+Actualmente el motor recibe directamente las categorías TOP mediante su endpoint provisional. En el flujo definitivo, estas categorías deberán provenir del proceso de análisis financiero.
+
+También queda pendiente confirmar el contrato definitivo entre el servicio de análisis financiero y el motor de recomendaciones, particularmente respecto a:
+
+* formato de las categorías TOP;
+* componente responsable de calcular el TOP;
+* cantidad de categorías que se enviarán;
+* momento en que se ejecutará el motor dentro del flujo de análisis.
+
+> **Importante:** el endpoint provisional no representa necesariamente el contrato definitivo de integración.
+
+---
+
+# 4. Responsabilidades
+
+## 4.1 Responsabilidades del Motor
 
 El motor es responsable de:
 
-* Recibir el perfil financiero del usuario.
-* Recibir las categorías que forman parte del TOP N de gastos.
-* Identificar la recomendación correspondiente a cada combinación de categoría y perfil.
-* Asignar una prioridad a cada recomendación.
-* Ordenar las recomendaciones.
-* Aplicar el límite máximo de recomendaciones.
-* Devolver las recomendaciones resultantes.
+1. recibir el perfil financiero;
+2. recibir las categorías TOP;
+3. buscar la regla correspondiente a cada combinación;
+4. convertir las reglas en candidatos;
+5. ordenar los candidatos;
+6. aplicar `MAX_RECOMENDACIONES`;
+7. devolver las recomendaciones finales.
 
-El motor **no es responsable de**:
+## 4.2 Responsabilidades que no pertenecen al Motor
 
-* Calcular el perfil financiero.
-* Clasificar transacciones.
-* Determinar las categorías de las transacciones.
-* Entrenar o ejecutar los modelos de Data Science.
-* Determinar cómo Data Science obtiene el perfil.
-* Presentar visualmente el perfil o las recomendaciones.
+El motor no es responsable de:
 
-Estas responsabilidades pertenecen a otros componentes del sistema.
+* clasificar transacciones;
+* ejecutar el modelo de clasificación de transacciones;
+* calcular el perfil financiero;
+* ejecutar el modelo de perfil financiero;
+* calcular el gasto total;
+* generar el resumen de gastos;
+* determinar por sí mismo el valor monetario de cada categoría.
 
----
-
-# 3. Principio fundamental del motor
-
-El motor debe separar dos conceptos:
-
-### Regla de recomendación
-
-Determina:
-
-> **¿Qué consejo corresponde para esta categoría y este perfil?**
-
-Esta regla está definida por la combinación:
-
-**Categoría + Perfil financiero**
-
-### Regla de selección
-
-Determina:
-
-> **¿Qué categorías serán evaluadas y cuáles recomendaciones llegarán al resultado final?**
-
-Esta regla depende de:
-
-* `TOP_N`;
-* prioridad;
-* posición dentro del TOP N;
-* `MAX_RECOMENDACIONES`.
-
-Por lo tanto, modificar `TOP_N` o `MAX_RECOMENDACIONES` **no modifica la recomendación definida para una combinación de categoría + perfil**.
+Estas responsabilidades pertenecen al flujo de Análisis Financiero y a los servicios correspondientes.
 
 ---
 
-# 4. Información necesaria
+# 5. Flujo de procesamiento
 
-## 4.1 Perfil financiero
-
-El motor debe recibir uno de los perfiles:
-
-* **Saludable**
-* **En Observación**
-* **Riesgo**
-
-El motor utiliza el perfil como entrada y no necesita conocer el procedimiento utilizado para calcularlo.
-
----
-
-## 4.2 Categorías de mayor gasto
-
-Las categorías utilizadas por el motor corresponden a las categorías que se encuentran entre las de mayor gasto del usuario.
-
-Actualmente se ha definido trabajar con un rango de:
-
-**TOP 3 a TOP 5**
-
-La cantidad concreta debe mantenerse configurable mediante:
-
-`TOP_N`
-
-Ejemplo:
+El flujo interno del motor es:
 
 ```text
-TOP_N = 3
+RecommendationRequest
+        |
+        v
+RecommendationService
+        |
+        v
+Recorrer categorías TOP
+        |
+        v
+Construir RecommendationKey
+(categoría + perfil)
+        |
+        v
+RecommendationRuleCatalog
+        |
+        v
+Obtener RecommendationRule
+        |
+        v
+Crear RecommendationCandidate
+        |
+        v
+Ordenar candidatos
+por prioridad y posición
+        |
+        v
+Aplicar MAX_RECOMENDACIONES
+        |
+        v
+RecommendationResponse
 ```
 
-significa que se analizan las tres categorías de mayor gasto.
+El flujo de integración esperado con el análisis financiero será conceptualmente:
 
 ```text
-TOP_N = 5
+AnalisisFinancieroService
+        |
+        +--> Clasificador de transacciones
+        |
+        +--> Cálculo de resumen de gastos
+        |
+        +--> Obtención del perfil financiero
+        |
+        +--> Selección / cálculo del TOP de categorías
+        |
+        v
+Motor de Recomendaciones
+        |
+        v
+Lista de recomendaciones
+        |
+        v
+AnalisisFinancieroResponse
 ```
 
-significa que se analizan las cinco categorías de mayor gasto.
-
-La posición de cada categoría debe conservarse porque se utilizará como criterio de ordenamiento cuando exista empate de prioridad.
+La posición exacta del cálculo del TOP y el contrato definitivo de integración todavía deben confirmarse.
 
 ---
 
-## 4.3 Cantidad máxima de recomendaciones
+# 6. Entrada del motor
 
-La cantidad final de recomendaciones debe ser configurable mediante:
+La entrada de dominio está representada por `RecommendationRequest`.
 
-`MAX_RECOMENDACIONES`
+Contiene:
 
-El valor definitivo todavía debe ser establecido por el equipo.
+| Campo           | Tipo                | Obligatorio | Descripción                                   |
+| --------------- | ------------------- | ----------: | --------------------------------------------- |
+| `profile`       | `FinancialProfile`  |          Sí | Perfil financiero del usuario                 |
+| `topCategories` | `List<TopCategory>` |          Sí | Categorías que forman parte del TOP de gastos |
 
-Esto permite que el motor pueda generar, por ejemplo:
+Cada elemento `TopCategory` contiene:
 
-* 3 recomendaciones;
-* 4 recomendaciones;
-* 5 recomendaciones;
+| Campo      | Tipo              | Descripción                             |
+| ---------- | ----------------- | --------------------------------------- |
+| `category` | `ExpenseCategory` | Categoría de gasto                      |
+| `position` | `int`             | Posición de la categoría dentro del TOP |
 
-sin modificar las reglas de generación.
+La posición se utiliza como criterio de desempate cuando dos recomendaciones tienen la misma prioridad.
 
----
+### Ejemplo
 
-# 5. Categorías consideradas
-
-Las categorías actualmente consideradas son:
-
-1. Vivienda
-2. Servicios
-3. Alimentación
-4. Transporte
-5. Restaurante
-6. Entretenimiento
-7. Vestuario
-8. Electrónicos
-9. Salud
-10. Educación
-11. Otros
-
-Estas categorías corresponden a la definición actualmente proporcionada por el equipo de Data Science.
-
----
-
-# 6. Matriz base de recomendaciones
-
-Esta matriz constituye una de las principales reglas de negocio del motor.
-
-Para cada combinación de categoría y perfil existe un comportamiento de recomendación previamente definido.
-
-La recomendación correspondiente a una combinación **no cambia debido a la posición TOP N ni a la cantidad máxima de recomendaciones**.
-
-Lo que cambia es si esa combinación llega o no a ser evaluada y posteriormente incluida en el resultado.
-
-## Matriz de las 33 combinaciones
-
-| Categoría           | 🟢 Saludable                                                                                     | 🟡 En Observación                                                                                      | 🔴 Riesgo                                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vivienda**        | Mantener una planificación estable del gasto de vivienda y evitar que aumente sin justificación. | Revisar el peso del gasto de vivienda dentro del presupuesto y buscar oportunidades de optimización.   | Priorizar la revisión del gasto de vivienda y evaluar alternativas para reducir la presión financiera cuando sea viable.              |
-| **Servicios**       | Mantener controlados los servicios mediante hábitos de consumo eficientes.                       | Revisar servicios recurrentes y reducir consumos o costos que puedan optimizarse.                      | Priorizar la reducción de servicios no esenciales y revisar contratos o consumos para disminuir gastos.                               |
-| **Alimentación**    | Mantener una planificación de compras que permita conservar el gasto bajo control.               | Revisar hábitos de compra y planificar mejor las compras para evitar gastos innecesarios.              | Priorizar la planificación de compras y reducir gastos evitables en alimentación sin comprometer necesidades básicas.                 |
-| **Transporte**      | Mantener una planificación eficiente de los gastos de transporte.                                | Revisar alternativas de transporte y gastos recurrentes que puedan optimizarse.                        | Priorizar alternativas de menor costo y reducir gastos de transporte evitables cuando sea posible.                                    |
-| **Restaurante**     | Mantener el gasto dentro de un presupuesto destinado a consumo fuera del hogar.                  | Reducir la frecuencia de comidas fuera del hogar y establecer un límite de gasto.                      | Priorizar la reducción de gastos en restaurantes y limitar el consumo fuera del hogar mientras se estabiliza la situación financiera. |
-| **Entretenimiento** | Mantener un presupuesto definido para entretenimiento.                                           | Revisar gastos de entretenimiento y establecer límites para evitar afectar la capacidad de ahorro.     | Priorizar la reducción de gastos de entretenimiento y concentrarse temporalmente en gastos esenciales.                                |
-| **Vestuario**       | Planificar las compras de vestuario y evitar compras innecesarias.                               | Revisar la frecuencia de compras y priorizar necesidades sobre compras no planificadas.                | Reducir temporalmente las compras de vestuario no esenciales y priorizar únicamente necesidades.                                      |
-| **Electrónicos**    | Planificar las compras de electrónicos y priorizar necesidades reales.                           | Evitar compras impulsivas y evaluar si las adquisiciones pueden postergarse.                           | Postergar compras de electrónicos no esenciales y priorizar la recuperación de la estabilidad financiera.                             |
-| **Salud**           | Mantener una planificación preventiva para afrontar gastos de salud.                             | Revisar la planificación de gastos médicos y procurar contar con una reserva para necesidades futuras. | Priorizar la planificación de gastos de salud y evitar recomendaciones que impliquen postergar necesidades médicas.                   |
-| **Educación**       | Mantener una planificación adecuada de los gastos educativos.                                    | Revisar el impacto de los gastos educativos en el presupuesto y planificar pagos futuros.              | Priorizar la sostenibilidad del gasto educativo y revisar alternativas de financiamiento o planificación cuando corresponda.          |
-| **Otros**           | Revisar periódicamente los gastos clasificados como "Otros" para mantenerlos identificados.      | Analizar y desglosar los gastos "Otros" para identificar oportunidades de control.                     | Priorizar la identificación y revisión de los gastos "Otros", especialmente cuando estén contribuyendo a la presión financiera.       |
+```json
+{
+  "profile": "RIESGO",
+  "topCategories": [
+    {
+      "category": "RESTAURANTE",
+      "position": 1
+    },
+    {
+      "category": "TRANSPORTE",
+      "position": 2
+    },
+    {
+      "category": "VIVIENDA",
+      "position": 3
+    }
+  ]
+}
+```
 
 ---
 
-# 7. Naturaleza de las recomendaciones
+# 7. Categorías de gasto
 
-La matriz anterior también establece una diferencia importante entre tipos de gasto.
+Actualmente existen 11 categorías:
 
-## 7.1 Categorías susceptibles de optimización
+* `VIVIENDA`
+* `SERVICIOS`
+* `ALIMENTACION`
+* `TRANSPORTE`
+* `RESTAURANTE`
+* `ENTRETENIMIENTO`
+* `VESTUARIO`
+* `ELECTRONICOS`
+* `SALUD`
+* `EDUCACION`
+* `OTROS`
 
-* Restaurante
-* Entretenimiento
-* Vestuario
-* Electrónicos
+Estas categorías están representadas mediante el enum `ExpenseCategory`.
 
-Estas categorías permiten recomendaciones más directas relacionadas con:
+La matriz de reglas depende directamente de este conjunto de categorías.
 
-* reducción;
-* límites de gasto;
-* postergación;
-* control de compras;
-* priorización de necesidades.
-
-El nivel de exigencia de la recomendación aumenta cuando el perfil es más desfavorable.
-
----
-
-## 7.2 Categorías esenciales
-
-* Vivienda
-* Servicios
-* Alimentación
-* Transporte
-
-En estas categorías no se debe asumir que un gasto elevado implica que deba eliminarse o reducirse indiscriminadamente.
-
-Las recomendaciones deben orientarse principalmente a:
-
-* planificación;
-* optimización;
-* revisión;
-* búsqueda de alternativas;
-* reducción de gastos evitables.
+Por lo tanto, agregar o eliminar una categoría requiere revisar también el catálogo de reglas y las pruebas que verifican la cobertura de todas las combinaciones.
 
 ---
 
-## 7.3 Categorías sensibles
+# 8. Perfiles financieros
 
-* Salud
-* Educación
+El motor utiliza tres perfiles:
 
-Estas categorías requieren especial cuidado.
+* `SALUDABLE`
+* `EN_OBSERVACION`
+* `RIESGO`
 
-Incluso cuando el perfil sea **Riesgo**, las recomendaciones no deben sugerir automáticamente postergar o eliminar necesidades médicas o educativas.
+El perfil es recibido como entrada del motor.
 
-La recomendación debe orientarse a:
+El motor **no determina el perfil**.
 
-* planificación;
-* sostenibilidad;
-* organización;
-* búsqueda de alternativas;
-* previsión financiera.
+El perfil es generado por el componente correspondiente al análisis financiero, que actualmente utiliza el servicio del modelo de perfil financiero.
 
 ---
 
-## 7.4 Categoría Otros
+# 9. Reglas de recomendación
 
-La categoría `Otros` puede contener gastos de diferente naturaleza.
+Las reglas están centralizadas en `RecommendationRuleCatalog`.
 
-Por ello, el motor debe priorizar:
+Cada regla se identifica mediante:
 
-* identificación;
-* revisión;
-* desglose;
-* control.
+```text
+categoría + perfil financiero
+```
 
-No debe asumir automáticamente que estos gastos son innecesarios.
+Esta combinación está representada por `RecommendationKey`.
+
+La regla contiene:
+
+* texto de la recomendación;
+* prioridad.
+
+Conceptualmente:
+
+```text
+RecommendationKey
+    ├── category
+    └── profile
+
+RecommendationRule
+    ├── recommendation
+    └── priority
+```
+
+El catálogo utiliza un `Map<RecommendationKey, RecommendationRule>` para localizar la regla correspondiente.
 
 ---
 
-# 8. Prioridad de las recomendaciones
+# 10. Matriz de reglas
 
-Además del texto de recomendación, cada combinación debe tener una prioridad:
+El catálogo contiene actualmente **33 reglas**.
 
-* **Alta**
-* **Media**
-* **Baja**
+La cobertura corresponde a:
 
-La prioridad representa la importancia de atender la recomendación dentro del conjunto generado.
+```text
+11 categorías × 3 perfiles = 33 combinaciones
+```
 
-La prioridad es independiente de la posición TOP N.
+### Matriz de prioridades
+
+| Categoría       | Saludable | En Observación | Riesgo |
+| --------------- | --------: | -------------: | -----: |
+| Vivienda        |      BAJA |          MEDIA |   ALTA |
+| Servicios       |      BAJA |          MEDIA |   ALTA |
+| Alimentación    |      BAJA |          MEDIA |   ALTA |
+| Transporte      |      BAJA |          MEDIA |   ALTA |
+| Restaurante     |      BAJA |          MEDIA |   ALTA |
+| Entretenimiento |      BAJA |          MEDIA |   ALTA |
+| Vestuario       |      BAJA |          MEDIA |   ALTA |
+| Electrónicos    |      BAJA |          MEDIA |   ALTA |
+| Salud           |      BAJA |          MEDIA |  MEDIA |
+| Educación       |      BAJA |          MEDIA |  MEDIA |
+| Otros           |      BAJA |          MEDIA |   ALTA |
+
+### Excepciones
+
+Existen dos excepciones respecto al patrón general:
+
+* `SALUD + RIESGO` → `MEDIA`
+* `EDUCACION + RIESGO` → `MEDIA`
+
+La razón es evitar que un perfil de riesgo genere automáticamente recomendaciones de alta prioridad sobre gastos que pueden corresponder a necesidades importantes.
+
+Estas excepciones están representadas explícitamente en el catálogo.
+
+---
+
+# 11. Prioridades
+
+Las recomendaciones utilizan tres niveles:
+
+```text
+ALTA
+MEDIA
+BAJA
+```
+
+La prioridad forma parte de cada `RecommendationRule`.
+
+Actualmente la prioridad se utiliza principalmente para determinar el orden de presentación de las recomendaciones.
+
+El orden aplicado por el servicio es:
+
+1. prioridad;
+2. posición original dentro del TOP.
+
+Por ejemplo, si se reciben:
+
+```text
+SALUD       → posición 1 → MEDIA
+RESTAURANTE → posición 2 → ALTA
+```
+
+el resultado será:
+
+```text
+RESTAURANTE
+SALUD
+```
+
+La prioridad tiene precedencia sobre la posición.
+
+---
+
+# 12. Ordenamiento
+
+Los candidatos se ordenan mediante dos criterios:
+
+```text
+1. RecommendationPriority
+2. TopCategory.position
+```
+
+La prioridad se representa mediante el enum:
+
+```text
+ALTA
+MEDIA
+BAJA
+```
+
+El orden natural del enum permite obtener:
+
+```text
+ALTA → MEDIA → BAJA
+```
+
+Cuando dos recomendaciones tienen la misma prioridad, se conserva el orden definido por la posición del TOP.
 
 Por ejemplo:
 
 ```text
-Restaurante + Riesgo
-→ Prioridad Alta
+VIVIENDA       → posición 1 → ALTA
+RESTAURANTE    → posición 2 → ALTA
+TRANSPORTE     → posición 3 → ALTA
 ```
 
-La recomendación seguirá siendo de prioridad Alta aunque Restaurante sea TOP 1, TOP 3 o TOP 5.
-
----
-
-# 9. Matriz propuesta de prioridades
-
-La asignación actual propuesta es:
-
-| Categoría       | 🟢 Saludable | 🟡 En Observación | 🔴 Riesgo |
-| --------------- | :----------: | :---------------: | :-------: |
-| Vivienda        |     Baja     |       Media       |    Alta   |
-| Servicios       |     Baja     |       Media       |    Alta   |
-| Alimentación    |     Baja     |       Media       |    Alta   |
-| Transporte      |     Baja     |       Media       |    Alta   |
-| Restaurante     |     Baja     |       Media       |    Alta   |
-| Entretenimiento |     Baja     |       Media       |    Alta   |
-| Vestuario       |     Baja     |       Media       |    Alta   |
-| Electrónicos    |     Baja     |       Media       |    Alta   |
-| Salud           |     Baja     |       Media       |   Media   |
-| Educación       |     Baja     |       Media       |   Media   |
-| Otros           |     Baja     |       Media       |    Alta   |
-
-### Consideración
-
-La prioridad de **Salud** y **Educación** en un perfil de Riesgo se mantiene en Media para evitar que el motor interprete automáticamente una situación financiera desfavorable como una necesidad de reducir o postergar gastos fundamentales.
-
-Esta matriz debe considerarse una **propuesta de negocio hasta su validación definitiva por el equipo**.
-
----
-
-# 10. Flujo general del motor
-
-El funcionamiento puede representarse de la siguiente manera:
+produce:
 
 ```text
+1. VIVIENDA
+2. RESTAURANTE
+3. TRANSPORTE
+```
+
+---
+
+# 13. TOP de categorías
+
+El motor actualmente **recibe el TOP como entrada**.
+
+No calcula el TOP a partir de los valores monetarios del resumen de gastos.
+
+Esto permite mantener separado el mecanismo de selección de categorías de la lógica de generación de recomendaciones.
+
+La implementación utiliza `TopCategory`, que contiene:
+
+```text
+category
+position
+```
+
+La posición representa el ranking recibido por el motor.
+
+### Estado de integración
+
+En el flujo actual de `AnalisisFinancieroService` se genera un `resumen_gastos`, pero todavía no se construye un `TopCategory` ni se invoca el motor de recomendaciones.
+
+Por lo tanto, queda pendiente definir el componente o responsabilidad que transformará el resumen de gastos en las categorías TOP que necesita el motor.
+
+Esta decisión debe coordinarse con el contrato definitivo entre Backend y Data Science.
+
+---
+
+# 14. Límite de recomendaciones
+
+El máximo de recomendaciones está controlado mediante:
+
+```text
+MAX_RECOMENDACIONES
+```
+
+La configuración se encuentra en `RecommendationProperties`.
+
+Valor actual por defecto:
+
+```text
+3
+```
+
+El servicio valida que el valor sea mayor que cero.
+
+Si existen más candidatos que el máximo configurado, se devuelven únicamente los primeros candidatos después del ordenamiento.
+
+Por ejemplo:
+
+```text
+5 candidatos
+MAX_RECOMENDACIONES = 3
+```
+
+Resultado:
+
+```text
+3 recomendaciones
+```
+
+Si existen menos candidatos que el máximo:
+
+```text
+2 candidatos
+MAX_RECOMENDACIONES = 5
+```
+
+Resultado:
+
+```text
+2 recomendaciones
+```
+
+La cantidad máxima es configurable y no está fijada directamente en la lógica del servicio.
+
+---
+
+# 15. Arquitectura y componentes
+
+La implementación del motor se organiza principalmente en las siguientes capas:
+
+```text
+controller
+    |
+    v
+dto
+    |
+    v
+model
+    |
+    v
+service
+```
+
+## Controller
+
+`RecommendationController`
+
+Responsable de exponer el endpoint HTTP provisional y realizar la conversión entre DTOs y modelos de dominio.
+
+## DTO
+
+Los DTO representan el contrato HTTP provisional:
+
+* `RecommendationRequestDto`
+* `RecommendationResponseDto`
+* `TopCategoryDto`
+
+## Model
+
+Los modelos representan los datos utilizados internamente por el motor:
+
+* `RecommendationRequest`
+* `RecommendationResponse`
+* `TopCategory`
+* `RecommendationCandidate`
+* `RecommendationRule`
+* `RecommendationKey`
+* `ExpenseCategory`
+* `FinancialProfile`
+* `RecommendationPriority`
+
+## Service
+
+`RecommendationService`
+
+Contiene el flujo principal de generación de recomendaciones.
+
+`RecommendationRuleCatalog`
+
+Contiene las reglas de negocio asociadas a las combinaciones categoría + perfil.
+
+## Config
+
+`RecommendationProperties`
+
+Contiene la configuración del límite máximo de recomendaciones.
+
+---
+
+# 16. Separación entre DTO y dominio
+
+El endpoint utiliza DTOs independientes de los modelos internos.
+
+El controlador realiza la conversión:
+
+```text
+RecommendationRequestDto
+        ↓
+RecommendationRequest
+```
+
+y:
+
+```text
+RecommendationResponse
+        ↓
+RecommendationResponseDto
+```
+
+Esto permite mantener separado el contrato HTTP de las estructuras utilizadas internamente por el motor.
+
+La existencia de estos DTOs está relacionada con el endpoint provisional y puede revisarse cuando se defina el contrato definitivo de integración.
+
+---
+
+# 17. Endpoint provisional
+
+Actualmente existe:
+
+```http
+POST /api/recomendaciones
+```
+
+Su objetivo principal es permitir probar el motor independientemente del flujo completo de análisis financiero.
+
+Puede utilizarse mediante herramientas como:
+
+* Postman;
+* Swagger, cuando la aplicación se ejecuta con la configuración correspondiente.
+
+### Request
+
+```json
+{
+  "profile": "RIESGO",
+  "topCategories": [
+    {
+      "category": "RESTAURANTE",
+      "position": 1
+    },
+    {
+      "category": "TRANSPORTE",
+      "position": 2
+    },
+    {
+      "category": "VIVIENDA",
+      "position": 3
+    }
+  ]
+}
+```
+
+### Response
+
+```json
+{
+  "recomendaciones": [
+    "Priorizar la reducción de gastos en restaurantes y limitar el consumo fuera del hogar mientras se estabiliza la situación financiera.",
+    "Priorizar alternativas de menor costo y reducir gastos de transporte evitables cuando sea posible.",
+    "Priorizar la revisión del gasto de vivienda y evaluar alternativas para reducir la presión financiera cuando sea viable."
+  ]
+}
+```
+
+> Este endpoint debe considerarse una interfaz de prueba mientras no se defina el contrato definitivo con `AnalisisFinancieroService`.
+
+---
+
+# 18. Validaciones
+
+Las estructuras principales del dominio validan sus datos durante su creación.
+
+### RecommendationRequest
+
+Valida:
+
+* perfil obligatorio;
+* lista de categorías TOP obligatoria;
+* lista de categorías TOP no vacía.
+
+### TopCategory
+
+Valida:
+
+* categoría obligatoria;
+* posición mayor o igual a `1`.
+
+### RecommendationKey
+
+Valida:
+
+* categoría obligatoria;
+* perfil obligatorio.
+
+### RecommendationRule
+
+Valida:
+
+* texto de recomendación obligatorio;
+* prioridad obligatoria.
+
+### RecommendationCandidate
+
+Valida:
+
+* categoría obligatoria;
+* posición válida;
+* recomendación no vacía;
+* prioridad obligatoria.
+
+### RecommendationService
+
+Valida:
+
+* solicitud no nula;
+* catálogo de reglas no nulo;
+* configuración no nula;
+* `MAX_RECOMENDACIONES > 0`.
+
+---
+
+# 19. Comportamiento ante reglas inexistentes
+
+Para cada categoría y perfil recibido, el servicio busca una regla en `RecommendationRuleCatalog`.
+
+Si no existe una regla para la combinación solicitada, el motor lanza una `IllegalStateException`.
+
+Esto permite detectar inconsistencias entre:
+
+* las categorías disponibles;
+* los perfiles disponibles;
+* y el catálogo de reglas.
+
+El catálogo actualmente está diseñado para contener todas las combinaciones posibles.
+
+---
+
+# 20. Pruebas
+
+La implementación cuenta con pruebas para diferentes niveles.
+
+## Catálogo de reglas
+
+`RecommendationRuleCatalogTest`
+
+Comprueba:
+
+* existencia de exactamente 33 reglas;
+* existencia de una regla para cada combinación;
+* prioridades específicas;
+* prioridades del perfil `SALUDABLE`;
+* prioridades del perfil `EN_OBSERVACION`.
+
+## Servicio
+
+`RecommendationServiceTest`
+
+Comprueba:
+
+* generación de recomendaciones;
+* priorización;
+* desempate mediante posición;
+* aplicación de `MAX_RECOMENDACIONES`;
+* comportamiento cuando existen menos candidatos que el máximo;
+* excepciones de prioridad para Salud;
+* rechazo de una solicitud nula.
+
+## Cobertura completa
+
+`RecommendationServiceAllRulesTest`
+
+Comprueba que todas las combinaciones categoría + perfil pueden generar una recomendación válida.
+
+## Integración HTTP
+
+`RecommendationIntegrationTest`
+
+Comprueba:
+
+* funcionamiento del endpoint;
+* cobertura de las 33 combinaciones;
+* ordenamiento por prioridad;
+* desempate mediante posición;
+* aplicación del límite máximo mediante HTTP.
+
+---
+
+# 21. Decisiones de diseño
+
+## 21.1 Reglas centralizadas
+
+Las reglas están concentradas en `RecommendationRuleCatalog` en lugar de distribuirse dentro del servicio principal.
+
+Esto permite mantener separadas:
+
+```text
+Reglas de negocio
+        ↓
+RecommendationRuleCatalog
+```
+
+de:
+
+```text
+Flujo de ejecución
+        ↓
+RecommendationService
+```
+
+## 21.2 Motor independiente del análisis financiero
+
+El motor recibe únicamente la información que necesita:
+
+```text
+perfil + categorías TOP
+```
+
+No depende directamente del modelo ONNX ni del clasificador de transacciones.
+
+Esto permite probar y desarrollar el motor independientemente del estado de los modelos de Data Science.
+
+## 21.3 TOP recibido como entrada
+
+El motor no depende de una implementación específica para calcular el TOP.
+
+La selección del TOP puede realizarse fuera del motor y posteriormente entregarse como entrada.
+
+Esto mantiene separadas:
+
+```text
+Selección de categorías
+```
+
+y:
+
+```text
+Generación de recomendaciones
+```
+
+## 21.4 Número máximo configurable
+
+El límite de recomendaciones se mantiene como configuración mediante `RecommendationProperties`.
+
+Esto evita que la cantidad máxima quede acoplada a una constante dentro del servicio.
+
+---
+
+# 22. Integración con Análisis Financiero
+
+Actualmente `AnalisisFinancieroService` realiza aproximadamente el siguiente flujo:
+
+```text
+Request
+  ↓
+Clasificación de transacciones
+  ↓
+Resumen de gastos
+  ↓
+Modelo de perfil financiero
+  ↓
+Response
+```
+
+Actualmente las recomendaciones se establecen temporalmente como una lista vacía.
+
+El punto de integración esperado será:
+
+```text
+Clasificación
+      ↓
+Resumen de gastos
+      ↓
+TOP de categorías
+      ↓
 Perfil financiero
-        +
-Categorías TOP_N
-        +
-TOP_N
-        +
+      ↓
+RecommendationService
+      ↓
+Recomendaciones
+```
+
+El contrato definitivo todavía debe establecer:
+
+1. qué componente calcula el TOP;
+2. qué cantidad de categorías se entrega;
+3. cómo se representa el TOP;
+4. qué perfil se envía al motor;
+5. cómo se incorporan las recomendaciones al `AnalisisFinancieroResponse`.
+
+---
+
+# 23. Relación con Data Science
+
+El motor depende conceptualmente del resultado del modelo de perfil financiero, pero no ejecuta dicho modelo.
+
+El flujo actual del análisis financiero utiliza:
+
+```text
+Clasificador de transacciones
+        ↓
+Transacciones categorizadas
+        ↓
+Resumen de gastos
+        ↓
+Modelo de perfil financiero
+        ↓
+Perfil financiero
+```
+
+El Motor de Recomendaciones utiliza posteriormente el perfil obtenido.
+
+Por lo tanto, el motor no necesita conocer:
+
+* el modelo ONNX;
+* las entradas internas del modelo;
+* el proceso de entrenamiento;
+* la implementación del clasificador;
+* la implementación del predictor del perfil.
+
+Su dependencia funcional es únicamente el resultado que necesita para aplicar sus reglas.
+
+---
+
+# 24. Pendientes
+
+Los siguientes puntos deben considerarse pendientes hasta que se confirme la integración:
+
+### TOP de categorías
+
+Definir qué componente calcula las categorías TOP a partir del resumen de gastos.
+
+### Contrato de integración
+
+Definir el contrato definitivo entre `AnalisisFinancieroService` y `RecommendationService`.
+
+### Cantidad del TOP
+
+Confirmar la cantidad de categorías que se enviarán al motor.
+
+### MAX_RECOMENDACIONES
+
+El valor actualmente configurado es `3`, pero debe confirmarse si este será el valor definitivo para el producto.
+
+### Endpoint provisional
+
+Determinar si `/api/recomendaciones` permanecerá como endpoint público o si será utilizado únicamente para pruebas/desarrollo.
+
+### DTOs definitivos
+
+Revisar si los DTOs actuales serán reutilizados en la integración o si el contrato final requerirá otras estructuras.
+
+---
+
+# 25. Archivos principales
+
+## Configuración
+
+```text
+config/
+└── RecommendationProperties.java
+```
+
+## Controller
+
+```text
+controller/
+└── RecommendationController.java
+```
+
+## DTO
+
+```text
+dto/recommendation/
+├── RecommendationRequestDto.java
+├── RecommendationResponseDto.java
+└── TopCategoryDto.java
+```
+
+## Model
+
+```text
+model/recommendation/
+├── ExpenseCategory.java
+├── FinancialProfile.java
+├── RecommendationCandidate.java
+├── RecommendationKey.java
+├── RecommendationPriority.java
+├── RecommendationRequest.java
+├── RecommendationResponse.java
+├── RecommendationRule.java
+└── TopCategory.java
+```
+
+## Service
+
+```text
+service/recommendation/
+├── RecommendationRuleCatalog.java
+└── RecommendationService.java
+```
+
+## Tests
+
+```text
+test/
+├── config/
+├── controller/
+├── dto/recommendation/
+├── integration/
+├── model/recommendation/
+└── service/recommendation/
+```
+
+---
+
+# 26. Resumen
+
+El Motor de Recomendaciones funciona actualmente como un componente independiente que recibe un perfil financiero y un conjunto de categorías TOP.
+
+Para cada combinación categoría + perfil, obtiene una regla del catálogo de 33 combinaciones posibles.
+
+Posteriormente:
+
+```text
+Regla
+  ↓
+Candidato
+  ↓
+Orden por prioridad
+  ↓
+Desempate por posición TOP
+  ↓
 MAX_RECOMENDACIONES
-        │
-        ▼
-Seleccionar categorías
-        │
-        ▼
-Categoría + Perfil
-        │
-        ▼
-Consultar matriz de recomendaciones
-        │
-        ▼
-Asignar prioridad
-        │
-        ▼
-Ordenar recomendaciones
-        │
-        ▼
-Aplicar MAX_RECOMENDACIONES
-        │
-        ▼
-Resultado final
+  ↓
+Recomendaciones finales
 ```
 
----
+La implementación actual está preparada para integrarse al flujo de Análisis Financiero, pero dicha integración todavía no está finalizada.
 
-# 11. Paso 1 — Selección mediante TOP_N
+La principal decisión pendiente es establecer cómo el flujo de Análisis Financiero obtiene y proporciona al motor las categorías que forman parte del TOP de gastos.
 
-El motor recibe las categorías ordenadas según gasto y selecciona las primeras `TOP_N`.
-
-Ejemplo:
-
-```text
-TOP_N = 3
-```
-
-Entrada:
-
-| Posición | Categoría       |
-| -------: | --------------- |
-|        1 | Restaurante     |
-|        2 | Vivienda        |
-|        3 | Transporte      |
-|        4 | Entretenimiento |
-|        5 | Electrónicos    |
-
-El motor solamente evalúa:
-
-1. Restaurante
-2. Vivienda
-3. Transporte
-
----
-
-# 12. Paso 2 — Aplicación de la matriz de recomendaciones
-
-Para cada categoría seleccionada se consulta el perfil financiero.
-
-Ejemplo:
-
-```text
-Perfil = Riesgo
-Categoría = Restaurante
-```
-
-El motor obtiene de la matriz:
-
-> Priorizar la reducción de gastos en restaurantes y limitar el consumo fuera del hogar mientras se estabiliza la situación financiera.
-
-Si la categoría fuera Salud:
-
-```text
-Perfil = Riesgo
-Categoría = Salud
-```
-
-el motor obtiene:
-
-> Priorizar la planificación de gastos de salud y evitar recomendaciones que impliquen postergar necesidades médicas.
-
-Por lo tanto, la matriz permite mantener un comportamiento coherente y predefinido.
-
----
-
-# 13. Paso 3 — Asignación de prioridad
-
-A cada recomendación se le asigna la prioridad definida para su combinación.
-
-Ejemplo:
-
-| Categoría   | Perfil | Prioridad |
-| ----------- | ------ | --------- |
-| Restaurante | Riesgo | Alta      |
-| Vivienda    | Riesgo | Alta      |
-| Salud       | Riesgo | Media     |
-
----
-
-# 14. Paso 4 — Ordenamiento
-
-El primer criterio de ordenamiento es:
-
-**Prioridad**
-
-```text
-Alta
-↓
-Media
-↓
-Baja
-```
-
-El segundo criterio es:
-
-**Posición dentro del TOP N**
-
-Cuando dos recomendaciones tienen la misma prioridad, se muestra primero aquella cuya categoría tenga una posición superior en el TOP N.
-
-Ejemplo:
-
-| Categoría   | TOP | Prioridad |
-| ----------- | --: | --------- |
-| Restaurante |   1 | Alta      |
-| Transporte  |   3 | Alta      |
-| Vivienda    |   5 | Alta      |
-
-Resultado:
-
-1. Restaurante
-2. Transporte
-3. Vivienda
-
-Por lo tanto:
-
-> **La prioridad determina la importancia de la recomendación y la posición TOP N funciona como criterio de desempate.**
-
----
-
-# 15. Paso 5 — Aplicación de MAX_RECOMENDACIONES
-
-Una vez ordenadas las recomendaciones, se devuelve como máximo la cantidad establecida en:
-
-`MAX_RECOMENDACIONES`
-
-Ejemplo:
-
-```text
-MAX_RECOMENDACIONES = 3
-```
-
-Si existen:
-
-1. Restaurante — Alta
-2. Vivienda — Alta
-3. Transporte — Alta
-4. Salud — Media
-5. Educación — Media
-
-el resultado será:
-
-1. Restaurante
-2. Vivienda
-3. Transporte
-
-El cambio de `MAX_RECOMENDACIONES` no modifica ninguna de las reglas de la matriz.
-
----
-
-# 16. Relación entre las reglas
-
-Es importante diferenciar las funciones de cada elemento:
-
-| Elemento                      | Función                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| **Perfil**                    | Determina el contexto financiero del usuario.                            |
-| **Categoría**                 | Determina sobre qué gasto se realizará la recomendación.                 |
-| **Matriz de recomendaciones** | Determina qué consejo corresponde a cada combinación categoría + perfil. |
-| **Prioridad**                 | Determina qué tan importante es atender la recomendación.                |
-| **TOP_N**                     | Determina qué categorías serán evaluadas.                                |
-| **Posición TOP_N**            | Resuelve empates de prioridad.                                           |
-| **MAX_RECOMENDACIONES**       | Determina cuántas recomendaciones se devuelven.                          |
-
-Esto evita mezclar las reglas de **generación** con las reglas de **selección y ordenamiento**.
-
----
-
-# 17. Ejemplo completo
-
-Supongamos:
-
-```text
-Perfil = Riesgo
-TOP_N = 5
-MAX_RECOMENDACIONES = 3
-```
-
-Categorías:
-
-| TOP | Categoría       |
-| --: | --------------- |
-|   1 | Salud           |
-|   2 | Restaurante     |
-|   3 | Entretenimiento |
-|   4 | Vivienda        |
-|   5 | Educación       |
-
-Aplicando la matriz:
-
-| TOP | Categoría       | Prioridad |
-| --: | --------------- | --------- |
-|   1 | Salud           | Media     |
-|   2 | Restaurante     | Alta      |
-|   3 | Entretenimiento | Alta      |
-|   4 | Vivienda        | Alta      |
-|   5 | Educación       | Media     |
-
-Ordenadas por prioridad y posteriormente por TOP:
-
-1. Restaurante — Alta — TOP 2
-2. Entretenimiento — Alta — TOP 3
-3. Vivienda — Alta — TOP 4
-4. Salud — Media — TOP 1
-5. Educación — Media — TOP 5
-
-Aplicando:
-
-```text
-MAX_RECOMENDACIONES = 3
-```
-
-Resultado:
-
-1. Restaurante
-2. Entretenimiento
-3. Vivienda
-
-La recomendación de Salud no aparece en este resultado porque su prioridad es Media y existe un límite de tres recomendaciones.
-
-Este comportamiento deberá revisarse si posteriormente el equipo determina que alguna categoría debe tener una inclusión garantizada.
-
----
-
-# 18. Datos necesarios para la implementación
-
-## Entradas
-
-El motor necesita conceptualmente:
-
-```text
-perfilFinanciero
-categoriasTop
-TOP_N
-MAX_RECOMENDACIONES
-```
-
-Cada elemento de `categoriasTop` debe permitir conocer como mínimo:
-
-```text
-categoria
-posicion
-```
-
-El monto del gasto puede mantenerse como dato adicional si posteriormente se determina que alguna regla del motor lo necesita.
-
----
-
-## Reglas internas
-
-La implementación deberá disponer de:
-
-1. Catálogo de categorías.
-2. Matriz de recomendaciones categoría + perfil.
-3. Matriz de prioridades categoría + perfil.
-4. Regla de ordenamiento.
-5. Parámetro `TOP_N`.
-6. Parámetro `MAX_RECOMENDACIONES`.
-
----
-
-# 19. Información pendiente de validación
-
-Antes de considerar la implementación como definitiva, deben confirmarse:
-
-* Formato definitivo del perfil recibido desde Data Science.
-* Valores exactos que puede asumir el perfil.
-* Formato definitivo de las categorías.
-* Si las categorías llegarán ordenadas por gasto.
-* Si el Backend recibirá el monto asociado a cada categoría.
-* Valor inicial de `TOP_N`.
-* Valor inicial de `MAX_RECOMENDACIONES`.
-* Confirmación definitiva de las 11 categorías.
-* Validación de la matriz de recomendaciones.
-* Validación de la matriz de prioridades.
-* Validación de los textos definitivos.
-
----
-
-# 20. Decisiones actuales
-
-| Decisión                                             | Estado                   |
-| ---------------------------------------------------- | ------------------------ |
-| Utilizar las categorías de mayor gasto               | Definido                 |
-| Trabajar con TOP 3 a TOP 5                           | Definido conceptualmente |
-| Mantener `TOP_N` configurable                        | Definido                 |
-| Mantener `MAX_RECOMENDACIONES` configurable          | Definido                 |
-| Utilizar el perfil para personalizar recomendaciones | Definido                 |
-| Matriz de 33 combinaciones categoría + perfil        | Propuesta definida       |
-| Prioridades Alta / Media / Baja                      | Propuesta definida       |
-| Prioridad antes que posición TOP                     | Definido                 |
-| TOP como criterio de desempate                       | Definido                 |
-| Regla de protección obligatoria para categorías      | No definida              |
-| Valor definitivo de `MAX_RECOMENDACIONES`            | Pendiente                |
-| Contrato definitivo Backend ↔ Data Science           | Pendiente                |
-| Validación final de las matrices                     | Pendiente                |
-
----
-
-# 21. Resumen del comportamiento
-
-El motor funciona bajo el siguiente principio:
-
-> **Las categorías de mayor gasto determinan qué gastos serán analizados; el perfil financiero determina el contexto de la recomendación; la matriz de categoría + perfil determina qué consejo corresponde; la prioridad determina su importancia; la posición dentro del TOP N resuelve empates; y `MAX_RECOMENDACIONES` determina cuántos consejos se entregan finalmente.**
-
-La matriz de recomendaciones constituye la **regla de negocio base del motor** y permanece independiente de la cantidad de categorías seleccionadas y de la cantidad máxima de recomendaciones.
-
-Los cambios en `TOP_N` o `MAX_RECOMENDACIONES` afectan la selección y el resultado final, pero **no alteran el contenido de las recomendaciones definidas para cada combinación de categoría y perfil**.
+Hasta que este contrato sea confirmado, el endpoint `/api/recomendaciones` debe considerarse una interfaz provisional utilizada para validar el comportamiento independiente del motor.
