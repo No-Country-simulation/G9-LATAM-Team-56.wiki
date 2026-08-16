@@ -9,6 +9,17 @@ Su propósito es describir cómo interactúan actualmente los componentes del si
 Este documento representa una fotografía técnica del proyecto en su estado actual y sirve como referencia para comprender la arquitectura funcional antes de abordar actividades de planificación, refinamiento o construcción de backlog.
 
 ---
+# Alcance del documento
+
+Este documento describe el flujo funcional y las integraciones actualmente identificadas en FinanceAI a partir del análisis realizado sobre el frontend, backend, modelos de análisis y persistencia.
+
+Su finalidad es proporcionar una visión común del funcionamiento actual del sistema y de la circulación de datos entre sus componentes.
+
+No constituye una especificación funcional definitiva, una propuesta de arquitectura futura ni un backlog de desarrollo.
+
+Las brechas detectadas, dependencias técnicas, riesgos de integración y propuestas de trabajo se documentan por separado en el diagnóstico técnico correspondiente.
+
+---
 
 # Visión General del Sistema
 
@@ -51,7 +62,11 @@ La arquitectura actual puede representarse de forma simplificada mediante el sig
                         FRONTEND ◄──────────┘
 ```
 
-El núcleo funcional del sistema está centrado en el análisis financiero generado a partir de las transacciones proporcionadas por el usuario.
+> **Nota**
+>
+> El siguiente diagrama representa la integración funcional identificada entre los componentes actuales del sistema.
+>
+> Algunas vistas del frontend todavía utilizan datos simulados o integraciones parciales; sin embargo, el flujo refleja la arquitectura funcional sobre la cual se está construyendo la integración completa de la solución.
 
 ---
 
@@ -473,6 +488,19 @@ La siguiente representación resume el flujo completo identificado en el proyect
                                       ▼                ▼              ▼
                                    Perfil         Estadísticas   Recomendaciones
 ```
+
+---
+
+# Relación con el Diagnóstico Técnico
+
+Este documento se centra exclusivamente en describir el flujo actual del sistema y las interacciones entre sus componentes.
+
+A partir de este análisis se elaboró un documento complementario orientado al diagnóstico técnico de integraciones, identificación de dependencias y organización inicial del trabajo del equipo Full Stack.
+
+Ambos documentos deben considerarse complementarios:
+
+- Este documento responde a la pregunta: **¿cómo funciona actualmente el sistema?**
+- El diagnóstico técnico responde a la pregunta: **¿qué áreas requieren integración, definición o trabajo adicional?**
 
 ---
 
