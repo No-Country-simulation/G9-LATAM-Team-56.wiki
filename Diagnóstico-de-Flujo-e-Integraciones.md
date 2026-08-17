@@ -17,7 +17,7 @@ Su finalidad es proporcionar una visión común del funcionamiento actual del si
 
 No constituye una especificación funcional definitiva, una propuesta de arquitectura futura ni un backlog de desarrollo.
 
-Las brechas detectadas, dependencias técnicas, riesgos de integración y propuestas de trabajo se documentan por separado en el diagnóstico técnico correspondiente.
+Las brechas detectadas, dependencias técnicas, riesgos de integración y propuestas de trabajo se documentan por separado en el [diagnóstico técnico](Diagnóstico-de-Integraciones) correspondiente.
 
 ---
 
@@ -495,7 +495,7 @@ La siguiente representación resume el flujo completo identificado en el proyect
 
 Este documento se centra exclusivamente en describir el flujo actual del sistema y las interacciones entre sus componentes.
 
-A partir de este análisis se elaboró un documento complementario orientado al diagnóstico técnico de integraciones, identificación de dependencias y organización inicial del trabajo del equipo Full Stack.
+A partir de este análisis se elaboró un documento complementario orientado al [diagnóstico técnico de integraciones](Diagnóstico-de-Integraciones), identificación de dependencias y organización inicial del trabajo del equipo Full Stack.
 
 Ambos documentos deben considerarse complementarios:
 
