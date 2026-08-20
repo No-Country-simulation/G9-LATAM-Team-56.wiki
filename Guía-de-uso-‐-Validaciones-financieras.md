@@ -1,4 +1,4 @@
-# Guía de uso — Validaciones financieras
+# Guía de uso - Validaciones financieras
 
 ## 1. Objetivo
 
