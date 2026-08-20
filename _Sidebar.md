@@ -5,7 +5,7 @@
 - [Uso Básico](Uso-Basico)\*
 - [Flujo de trabajo Git](Flujo-de-trabajo-Git)
 - [Motor de Recomendaciones](Motor-de-Recomendaciones)
-- [Guia - Validaciones](Guia---Validaciones)
+- [Guía de uso - Validaciones financieras](Guía-de-uso-‐-Validaciones-financieras)
 
 ### 🚀 DataScience
 
