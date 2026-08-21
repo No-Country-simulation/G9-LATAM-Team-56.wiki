@@ -394,3 +394,8 @@ Ejemplo:
 | 5 | 24-08-2024 | Vivienda | Expensas | 6281 |
 
 Este dataset puede utilizarse directamente como **dataset de entrada para las pruebas del sistema**.
+
+
+## 17. Descarga:
+
+[Generador_data_base_test.html](https://github.com/user-attachments/files/31306616/Generador_data_base_test.html)
