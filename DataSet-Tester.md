@@ -398,4 +398,28 @@ Este dataset puede utilizarse directamente como **dataset de entrada para las pr
 
 ## 17. Descarga:
 
-[Generador_data_base_test.html](https://github.com/user-attachments/files/31306616/Generador_data_base_test.html)
+Version 1.0: [Generador_data_base_test.html](https://github.com/user-attachments/files/31306616/Generador_data_base_test.html)
+Version 2:0: [Generador_data_base_test_2.html](https://github.com/user-attachments/files/31341688/Generador_data_base_test_2.html)
+
+### **Modificaciones de la version:**
+
+1. Agregar `ingreso_mensual`.
+2. Eliminar `ID`.
+3. Agregar `nivel_endeudamiento`.
+4. Generar `nivel_endeudamiento` entre 10 y 150.
+5. Mostrar `nivel_endeudamiento` como entero, sin `%`.
+6. Agregar `frecuencia_ahorro`.
+7. Clasificar ahorro: baja / media / alta.
+8. Agregar `divisa`.
+9. Mantener la misma divisa en todas las filas.
+10. Mover `fecha` a la última columna.
+11. Formato de fecha: `dd/mm/aaaa`.
+12. Quitar `$` de `ingreso_mensual`.
+13. Quitar `$` de `valor`.
+14. Mostrar `valor` como entero.
+15. Renombrar columnas.
+16. Eliminar `categoria` del CSV.
+17. CSV separado por `,`.
+18. CSV sin comillas.
+19. Orden final del CSV: `ingreso_mensual, nivel_endeudamiento, frecuencia_ahorro, divisa, descripcion, valor, fecha`.
+
